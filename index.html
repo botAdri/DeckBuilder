@@ -202,7 +202,7 @@
             <div id="left-tab-inspector" class="p-3 flex-1 flex flex-col overflow-y-auto gap-3">
                 <div id="inspector-empty" class="flex-1 flex flex-col items-center justify-center text-center p-4 text-slate-500">
                     <i data-lucide="scan-search" class="w-12 h-12 mb-2 opacity-40 text-md-cyan"></i>
-                    <p class="text-sm">Survolez ou cliquez sur une carte pour inspecter ses effets, ses statistiques et sa rareté.</p>
+                    <p class="text-sm">Survolez une carte pour l'aperçu, cliquez dessus pour la garder affichée et inspecter ses effets, ses statistiques et sa rareté.</p>
                 </div>
 
                 <div id="inspector-content" class="hidden flex-col gap-3">
@@ -1567,8 +1567,9 @@
                 `;
 
                 wrapper.addEventListener('mouseenter', () => inspectCard(card));
+                wrapper.addEventListener('mouseleave', restorePinnedCard);
                 wrapper.addEventListener('click', () => {
-                    inspectCard(card);
+                    pinCard(card);
                     const toSide = document.getElementById('side-mode-toggle')?.checked || false;
                     addCardToDeck(card, toSide ? 'side' : 'auto');
                 });
@@ -1602,6 +1603,17 @@
                 btnInsp.className = 'py-2 text-xs font-display font-bold uppercase tracking-wider text-slate-400 hover:text-white transition';
                 updateDeckStats();
             }
+        }
+
+        // Carte "épinglée" par un clic : reste affichée dans la barre de gauche,
+        // le survol d'une autre carte n'est qu'un aperçu temporaire.
+        let pinnedCard = null;
+        function pinCard(card) {
+            pinnedCard = card;
+            inspectCard(card);
+        }
+        function restorePinnedCard() {
+            if (pinnedCard) inspectCard(pinnedCard);
         }
 
         function inspectCard(card) {
@@ -1788,7 +1800,8 @@
                 `;
 
                 el.addEventListener('mouseenter', () => inspectCard(card));
-                el.addEventListener('click', () => inspectCard(card));
+                el.addEventListener('mouseleave', restorePinnedCard);
+                el.addEventListener('click', () => pinCard(card));
                 el.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     removeCardFromDeck(zoneName, idx);
