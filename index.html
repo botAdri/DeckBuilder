@@ -1880,6 +1880,22 @@
 
                 const idNum = parseInt(line, 10);
                 if (!isNaN(idNum)) {
+                    if (section === 'main') mainIds.push(idNum);
+                    else if (section === 'extra') extraIds.push(idNum);
+                    else if (section === 'side') sideIds.push(idNum);
+                }
+            }
+
+            const allUniqueIds = [...new Set([...mainIds, ...extraIds, ...sideIds])];
+            if (allUniqueIds.length === 0) {
+                showToast("Aucun ID de carte valide trouvé dans le texte .YDK.", 'warning');
+                return;
+            }
+
+            try {
+                const cards = await cachedApiFetch({ id: allUniqueIds.join(',') }, true);
+                const mapById = new Map(cards.map(c => [c.id, c]));
+
                 currentDeck.main = [];
                 currentDeck.extra = [];
                 currentDeck.side = [];
@@ -2102,6 +2118,10 @@
                     }
 
                     return { isExtra, isNormal, isRitual, isStarter, canSelfSummon, locks, optimalCopies, roleLabel };
+                };
+
+                const pivotProfile = classifyPivot(enPivot);
+
                 // Helper sécurisé d'ajout avec respect strict Banlist Master Duel & règle des 3 exemplaires max
                 const tryAddCard = (card, desiredCopies, forceZone = null) => {
                     if (!card || !card.id) return 0;
