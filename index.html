@@ -225,9 +225,9 @@
                         <i data-lucide="zap" class="w-3.5 h-3.5 text-md-cyan"></i> Générer un deck avec cette carte
                     </button>
 
-                    <!-- Lien direct vers la fiche officielle Master Duel Meta -->
-                    <a id="insp-mdm-link" href="https://www.masterduelmeta.com/cards/" target="_blank" rel="noopener noreferrer" class="w-full bg-md-bg hover:bg-slate-900 text-slate-300 hover:text-white border border-md-border py-1.5 rounded-lg text-[11px] font-medium transition flex items-center justify-center gap-1.5">
-                        <i data-lucide="external-link" class="w-3 h-3 text-md-gold"></i> Voir sur MasterDuelMeta.com
+                    <!-- Lien vers la fiche YGOPRODeck -->
+                    <a id="insp-mdm-link" href="https://ygoprodeck.com/" target="_blank" rel="noopener noreferrer" class="w-full bg-md-bg hover:bg-slate-900 text-slate-300 hover:text-white border border-md-border py-1.5 rounded-lg text-[11px] font-medium transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="external-link" class="w-3 h-3 text-md-gold"></i> Voir sur YGOPRODeck
                     </a>
 
                     <!-- Boutons d'ajout rapide -->
@@ -548,15 +548,15 @@
                     </select>
                 </div>
 
-                <!-- Base de données Officielle Master Duel Meta -->
+                <!-- Base de données YGOPRODeck (format Master Duel) -->
                 <div class="space-y-1 pt-0.5">
                     <div class="flex items-center justify-between">
                         <span class="flex items-center gap-1.5 text-[11px] text-md-cyan font-medium">
                             <i data-lucide="database" class="w-3.5 h-3.5 text-md-cyan"></i>
-                            <span>Source unique : <strong>masterduelmeta.com</strong> (Raretés & Banlist MD réelles)</span>
+                            <span>Sources : <strong>YGOPRODeck</strong> (cartes, raretés MD) + banlist Master Duel</span>
                         </span>
                         <span id="mdm-status-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-md-cyan/20 text-md-cyan border border-md-cyan/50 font-mono">
-                            Master Duel Meta API
+                            YGOPRODeck · Master Duel
                         </span>
                     </div>
                 </div>
@@ -577,7 +577,7 @@
                 <!-- Loader -->
                 <div id="search-loader" class="hidden absolute inset-0 bg-md-panel/80 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-2">
                     <div class="w-8 h-8 border-4 border-md-cyan border-t-transparent rounded-full animate-spin"></div>
-                    <span class="text-xs font-medium text-md-cyan">Chargement depuis masterduelmeta.com...</span>
+                    <span class="text-xs font-medium text-md-cyan">Chargement depuis YGOPRODeck...</span>
                 </div>
 
                 <!-- Message d'erreur / vide -->
@@ -738,7 +738,7 @@
                         
                         <div class="relative">
                             <div class="flex gap-1.5">
-                                <input type="text" id="gen-card-search" placeholder="Nom de carte ou URL MasterDuelMeta (ex: Albaz, Blue-Eyes, Maxx)..." 
+                                <input type="text" id="gen-card-search" placeholder="Nom de carte (FR ou EN) (ex: Albaz, Blue-Eyes, Maxx)..." 
                                     class="flex-1 bg-md-panel border border-md-border focus:border-md-gold rounded-lg px-3 py-2 text-xs text-white focus:outline-none">
                                 <button onclick="searchPivotCard()" class="bg-md-cyan hover:bg-cyan-300 text-md-bg font-bold px-3 py-2 rounded-lg text-xs transition">
                                     Trouver
@@ -763,7 +763,7 @@
 
                         <!-- Exemples rapides -->
                         <div>
-                            <span class="text-[10px] text-slate-400 block mb-1">Suggestions rapides (Master Duel Meta) :</span>
+                            <span class="text-[10px] text-slate-400 block mb-1">Suggestions rapides :</span>
                             <div class="flex flex-wrap gap-1.5">
                                 <button onclick="quickSelectPivot('Fallen of Albaz')" class="text-[11px] bg-md-card hover:bg-slate-800 border border-md-gold/50 px-2 py-1 rounded text-md-gold transition">Fallen of Albaz</button>
                                 <button onclick="quickSelectPivot('Blue-Eyes White Dragon')" class="text-[11px] bg-md-card hover:bg-slate-800 border border-md-border px-2 py-1 rounded text-slate-200 transition">Blue-Eyes</button>
@@ -855,7 +855,7 @@
                 <!-- Loader Génération -->
                 <div id="gen-loader" class="hidden bg-md-bg border border-md-cyan/40 rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2">
                     <div class="w-9 h-9 border-4 border-md-gold border-t-transparent rounded-full animate-spin"></div>
-                    <p id="gen-loader-step" class="text-xs font-semibold text-md-cyan">Analyse des synergies sur Master Duel Meta...</p>
+                    <p id="gen-loader-step" class="text-xs font-semibold text-md-cyan">Analyse des synergies (YGOPRODeck)...</p>
                 </div>
 
                 <!-- ÉTAPE 2 : RAPPORT DE SYNERGIES & APERÇU DU DECK GÉNÉRÉ -->
@@ -912,59 +912,12 @@
         // =========================================================================
         // 1. CONFIGURATION & CONSTANTES MASTER DUEL META + TRADUCTION FR
         // =========================================================================
-        const MDM_API_BASE = 'https://www.masterduelmeta.com/api/v1/cards';
-        const MDM_IMG_CDN = 'https://s3.duellinksmeta.com/cards';
-        const MDM_SITE_BASE = 'https://www.masterduelmeta.com';
-        const YGO_FR_API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
-        const CORS_PROXIES = [
-            'https://corsproxy.io/?',
-            'https://api.allorigins.win/raw?url='
-        ];
+        const YGO_API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
+        const MD_BANLIST_URL = 'https://dawnbrandbots.github.io/yaml-yugi-limit-regulation/master-duel/current.vector.json';
+        const MD_BANLIST_CACHE_KEY = 'md_architect_banlist_v1';
+        const MDM_IMG_CDN = 'https://s3.duellinksmeta.com/cards'; // uniquement pour d'anciens decks sauvegardés
         const STORAGE_KEY = 'md_architect_saved_decks_v2';
         const PAGE_SIZE = 24;
-        const mdmQueryCache = new Map();
-
-        // Raretés & Statuts connus sur Master Duel Meta pour enrichir instantanément les cartes
-        const MDM_KNOWN_META = {
-            'Blue-Eyes White Dragon': { rarity: 'UR', banStatus: null },
-            'Dark Magician': { rarity: 'UR', banStatus: null },
-            'Fallen of Albaz': { rarity: 'SR', banStatus: null },
-            'Branded Fusion': { rarity: 'UR', banStatus: 'Limited 1' },
-            'Mirrorjade the Iceblade Dragon': { rarity: 'UR', banStatus: null },
-            'Ash Blossom & Joyous Spring': { rarity: 'UR', banStatus: null },
-            'Maxx "C"': { rarity: 'UR', banStatus: 'Limited 2' },
-            'Infinite Impermanence': { rarity: 'UR', banStatus: null },
-            'Called by the Grave': { rarity: 'UR', banStatus: 'Limited 2' },
-            'Crossout Designator': { rarity: 'UR', banStatus: 'Limited 1' },
-            'Snake-Eye Ash': { rarity: 'UR', banStatus: 'Limited 1' },
-            'Diabellstar the Black Witch': { rarity: 'UR', banStatus: null },
-            'Aleister the Invoker': { rarity: 'SR', banStatus: null },
-            'S:P Little Knight': { rarity: 'UR', banStatus: null },
-            'I:P Masquerena': { rarity: 'UR', banStatus: null },
-            'Baronne de Fleur': { rarity: 'UR', banStatus: null },
-            'Divine Arsenal AA-ZEUS - Sky Thunder': { rarity: 'UR', banStatus: 'Limited 1' }
-        };
-
-        // Jeu de secours local Master Duel Meta (hors-ligne / pare-feu)
-        const MDM_FALLBACK_CARDS = [
-            { _id: '60c2b3aba0e24f2d54a52b9f', konamiID: 89631139, name: 'Blue-Eyes White Dragon', nameFr: 'Dragon Blanc aux Yeux Bleus', type: 'Monster', monsterType: ['Normal'], attribute: 'LIGHT', race: 'Dragon', level: 8, atk: 3000, def: 2500, rarity: 'UR', archetype: 'Blue-Eyes', description: 'Ce dragon légendaire est un puissant moteur de destruction. Pratiquement invincible, très peu ont déjà survécu à une rencontre avec cette créature.' },
-            { _id: '60c2b3aaa0e24f2d54a51f99', konamiID: 46986414, name: 'Dark Magician', nameFr: 'Magicien Sombre', type: 'Monster', monsterType: ['Normal'], attribute: 'DARK', race: 'Spellcaster', level: 7, atk: 2500, def: 2100, rarity: 'UR', archetype: 'Dark Magician', description: 'Mage suprême en termes d’attaque et de défense.' },
-            { _id: '60c2b3aba0e24f2d54a5219d', konamiID: 68468459, name: 'Fallen of Albaz', nameFr: 'Déchu d’Albaz', type: 'Monster', monsterType: ['Effect'], attribute: 'DARK', race: 'Dragon', level: 4, atk: 1800, def: 0, rarity: 'SR', archetype: 'Albaz', description: 'Si cette carte est Invoquée Normalement ou Spécialement : vous pouvez défausser 1 carte ; Invoquez par Fusion 1 Monstre Fusion depuis votre Extra Deck.' },
-            { _id: '61e99f2c8b023d30f0129b7a', konamiID: 44362883, name: 'Branded Fusion', nameFr: 'Fusion du Marqué', type: 'Spell', attribute: '', race: 'Normal', rarity: 'UR', banStatus: 'Limited 1', archetype: 'Branded', description: 'Invoquez par Fusion 1 Monstre Fusion qui mentionne "Déchu d’Albaz" comme Matériel depuis votre Extra Deck, en utilisant 2 monstres depuis votre main, Deck ou Terrain.' },
-            { _id: '61e99f2c8b023d30f0129b81', konamiID: 44146295, name: 'Mirrorjade the Iceblade Dragon', nameFr: 'Miroirjade le Dragon de la Lame de Glace', type: 'Monster', monsterType: ['Fusion', 'Effect'], attribute: 'DARK', race: 'Wyrm', level: 8, atk: 3000, def: 2500, rarity: 'UR', archetype: 'Branded', description: '1 "Déchu d’Albaz" + 1 Monstre Fusion, Synchro, Xyz ou Lien. Une fois par tour (Effet Rapide) : bannissez 1 monstre sur le Terrain.' },
-            { _id: '60c2b3a9a0e24f2d54a5159c', konamiID: 14558127, name: 'Ash Blossom & Joyous Spring', nameFr: 'Floraison de Cendres et Joyeux Printemps', type: 'Monster', monsterType: ['Tuner', 'Effect'], attribute: 'FIRE', race: 'Zombie', level: 3, atk: 0, def: 1800, rarity: 'UR', description: 'Lorsqu’une carte ou un effet qui inclut un de ces effets est activé (Effet Rapide) : vous pouvez défausser cette carte ; annulez l’effet.' },
-            { _id: '60c2b3aba0e24f2d54a52b14', konamiID: 23434538, name: 'Maxx "C"', nameFr: 'Cancrelat "C"', type: 'Monster', monsterType: ['Effect'], attribute: 'EARTH', race: 'Insect', level: 2, atk: 500, def: 200, rarity: 'UR', banStatus: 'Limited 2', description: 'Durant le tour de chaque joueur : vous pouvez envoyer cette carte depuis votre main au Cimetière ; piochez 1 carte chaque fois que votre adversaire Invoque Spécialement.' },
-            { _id: '60c2b3aba0e24f2d54a5261e', konamiID: 10045474, name: 'Infinite Impermanence', nameFr: 'Inifini Éphémère', type: 'Trap', attribute: '', race: 'Normal', rarity: 'UR', description: 'Ciblez 1 monstre face recto contrôlé par votre adversaire ; annulez ses effets jusqu’à la fin de ce tour.' },
-            { _id: '60c2b3aaa0e24f2d54a5183e', konamiID: 24224830, name: 'Called by the Grave', nameFr: 'Appelé par la Tombe', type: 'Spell', attribute: '', race: 'Quick-Play', rarity: 'UR', banStatus: 'Limited 2', description: 'Ciblez 1 monstre dans le Cimetière de votre adversaire ; bannissez-le et annulez ses effets.' },
-            { _id: '60c2b3aaa0e24f2d54a51bbf', konamiID: 65681983, name: 'Crossout Designator', nameFr: 'Désignation de la Suppression', type: 'Spell', attribute: '', race: 'Quick-Play', rarity: 'UR', banStatus: 'Limited 1', description: 'Déclarez 1 nom de carte ; bannissez 1 carte du nom déclaré depuis votre Main Deck et annulez ses effets.' },
-            { _id: '65301f3d9a8f12c4b0e11201', konamiID: 92341815, name: 'Snake-Eye Ash', nameFr: 'Frêne Œil de Serpent', type: 'Monster', monsterType: ['Effect'], attribute: 'FIRE', race: 'Pyro', level: 1, atk: 800, def: 1000, rarity: 'UR', banStatus: 'Limited 1', archetype: 'Snake-Eye', description: 'Si cette carte est Invoquée Normalement ou Spécialement : vous pouvez ajouter 1 monstre FEU de Niveau 1 depuis votre Deck à votre main.' },
-            { _id: '65301f3d9a8f12c4b0e11205', konamiID: 72270339, name: 'Diabellstar the Black Witch', nameFr: 'Diabellstar la Sorcière Sombre', type: 'Monster', monsterType: ['Effect'], attribute: 'DARK', race: 'Spellcaster', level: 7, atk: 2500, def: 2000, rarity: 'UR', archetype: 'Diabellstar', description: 'Vous pouvez Invoquer Spécialement cette carte (depuis votre main) en envoyant 1 carte depuis votre main ou Terrain au Cimetière.' },
-            { _id: '60c2b3a9a0e24f2d54a51412', konamiID: 86120751, name: 'Aleister the Invoker', nameFr: 'Aleister l’Invokhateur', type: 'Monster', monsterType: ['Effect'], attribute: 'DARK', race: 'Spellcaster', level: 4, atk: 1000, def: 1800, rarity: 'SR', archetype: 'Invoked', description: 'Si cette carte est Invoquée Normalement ou retournée face recto : vous pouvez ajouter 1 "Invokhation" depuis votre Deck à votre main.' },
-            { _id: '65a12c8e4d123b0019f84a10', konamiID: 29301450, name: 'S:P Little Knight', nameFr: 'S:P Petite Chevaleresse', type: 'Monster', monsterType: ['Link', 'Effect'], attribute: 'DARK', race: 'Warrior', linkRating: 2, atk: 1600, rarity: 'UR', description: '2 Monstres à Effet. Bannissez 1 carte sur le Terrain ou dans l’un des Cimetières.' },
-            { _id: '60c2b3aba0e24f2d54a52605', konamiID: 65741786, name: 'I:P Masquerena', nameFr: 'I:P Masquerena', type: 'Monster', monsterType: ['Link', 'Effect'], attribute: 'DARK', race: 'Cyberse', linkRating: 2, atk: 800, rarity: 'UR', description: '2 monstres non-Lien. Durant la Main Phase de votre adversaire, vous pouvez Invoquer par Lien 1 Monstre Lien.' },
-            { _id: '61e99f2c8b023d30f0129c10', konamiID: 84815190, name: 'Baronne de Fleur', nameFr: 'Baronnesse de Fleur', type: 'Monster', monsterType: ['Synchro', 'Effect'], attribute: 'WIND', race: 'Warrior', level: 10, atk: 3000, def: 2400, rarity: 'UR', description: '1 Syntoniseur + 1+ monstre non-Syntoniseur. Une fois tant que cette carte est face recto sur le Terrain (Effet Rapide) : annulez l’activation et détruisez la carte.' },
-            { _id: '60c2b3a9a0e24f2d54a5177c', konamiID: 90448279, name: 'Divine Arsenal AA-ZEUS - Sky Thunder', nameFr: 'Arsenal Divin AA-ZEUS - Tonnerre du Ciel', type: 'Monster', monsterType: ['Xyz', 'Effect'], attribute: 'LIGHT', race: 'Machine', level: 12, atk: 3000, def: 3000, rarity: 'UR', banStatus: 'Limited 1', description: '2 monstres de Niveau 12. (Effet Rapide) : détachez 2 Matériels ; envoyez toutes les autres cartes sur le Terrain au Cimetière.' }
-        ];
 
         async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
             const controller = new AbortController();
@@ -983,7 +936,7 @@
             }
         }
 
-        // Dictionnaire d'alias FR -> EN enrichi pour la recherche directe en français sur Master Duel Meta
+        // Dictionnaire d'alias FR -> EN enrichi pour la recherche directe en français
         const FR_TO_EN_ALIASES = {
             'dragon blanc aux yeux bleus': 'Blue-Eyes White Dragon',
             'dragon blanc': 'Blue-Eyes White Dragon',
@@ -1091,37 +1044,15 @@
                 .trim();
         }
 
-        // Convertit un nom français (via dictionnaire ou index FR) vers le nom anglais exact pour MasterDuelMeta
-        async function translateFrenchQueryToEnglish(rawInput) {
+        // Convertit un nom français (via dictionnaire) vers le nom anglais
+        function translateFrenchQueryToEnglish(rawInput) {
             const norm = normalizeFrenchText(rawInput);
             if (!norm) return '';
-
-            // 1. Correspondance exacte ou partielle dans le dictionnaire FR -> EN
-            if (FR_TO_EN_ALIASES[norm]) {
-                return FR_TO_EN_ALIASES[norm];
-            }
+            if (FR_TO_EN_ALIASES[norm]) return FR_TO_EN_ALIASES[norm];
             for (const [frKey, enVal] of Object.entries(FR_TO_EN_ALIASES)) {
-                if (norm.includes(frKey)) {
-                    return enVal;
-                }
+                if (norm.includes(frKey)) return enVal;
             }
-
-            // 2. Résolution dynamique d'un nom de carte français complet via l'index FR
-            try {
-                const frApiUrl = `https://db.ygoprodeck.com/api/v7/cardinfo.php?language=fr&fname=${encodeURIComponent(rawInput.trim())}&num=5&offset=0`;
-                const data = await fetchJsonWithTimeout(frApiUrl, 3000);
-                if (data && Array.isArray(data.data) && data.data.length > 0 && data.data[0].name_en) {
-                    return data.data[0].name_en;
-                }
-            } catch (_) {
-                // Repli sur la traduction mot-à-mot si l'API FR est indisponible
-            }
-
-            // 3. Traduction mot-à-mot des termes Yu-Gi-Oh! courants
-            const words = norm.split(' ');
-            const translatedWords = words.map(w => FR_WORD_TOKENS[w] || w);
-            const joined = translatedWords.join(' ');
-            return joined !== norm ? joined : rawInput.trim();
+            return rawInput.trim();
         }
 
         const POPULAR_HANDTRAPS = [
@@ -1148,60 +1079,66 @@
         };
 
         // =========================================================================
-        function queryFallbackMdmCards(queryParams) {
-            const nameRegex = queryParams.get('name[$regex]') || '';
-            const origFr = normalizeFrenchText(queryParams.get('_origFr') || '');
-            const typeFilter = (queryParams.get('type') || '').toLowerCase();
-            const subTypeFilter = (queryParams.get('monsterType') || '').toLowerCase();
-            const attrFilter = (queryParams.get('attribute') || '').toUpperCase();
-            const levelFilter = queryParams.get('level');
-            const archFilter = (queryParams.get('archetype') || '').toLowerCase();
-            const idsParam = queryParams.get('konamiID[$in]');
-            const idSet = idsParam ? new Set(idsParam.split(',').map(Number)) : null;
+        // ---------------------------------------------------------------------
+        // Banlist Master Duel (YGOPRODeck ne la fournit pas) : yaml-yugi-limit-regulation
+        // Format : { date, regulation: { "<konami_id>": 0|1|2 } }  (absent = 3 exemplaires)
+        // ---------------------------------------------------------------------
+        const MD_BANLIST_SNAPSHOT = {"date":"2026-12-04","regulation":{"4023":1,"4024":1,"4025":1,"4026":1,"4027":1,"4095":0,"4426":0,"4518":0,"4678":1,"4812":0,"4821":1,"4842":1,"4844":0,"4851":0,"4861":1,"4885":0,"4891":1,"4900":0,"4901":0,"4907":0,"4910":0,"4911":0,"4960":0,"4966":1,"5008":0,"5123":0,"5127":0,"5195":0,"5236":1,"5247":0,"5328":1,"5371":0,"5389":0,"5399":0,"5406":0,"5433":0,"5446":0,"5477":0,"5537":0,"5576":0,"5594":0,"5605":0,"5622":1,"5657":0,"5671":0,"5724":0,"5740":1,"5906":0,"5916":0,"5945":0,"6027":0,"6075":2,"6078":0,"6161":1,"6283":2,"6444":0,"6458":0,"6654":0,"6708":0,"6885":0,"6886":0,"6901":1,"7386":0,"7405":0,"7435":0,"7445":2,"7570":1,"7601":0,"7652":0,"7673":1,"7916":0,"7934":1,"8085":0,"8087":0,"8102":0,"8159":0,"8197":1,"8283":0,"8318":0,"8440":0,"8472":0,"8515":0,"8733":0,"8993":1,"9008":1,"9153":0,"9256":1,"9279":2,"9455":1,"9742":0,"9778":1,"9821":0,"9860":0,"10007":0,"10354":0,"10695":0,"10992":1,"11159":0,"11195":0,"11296":0,"11344":0,"11384":1,"11518":0,"11529":1,"11651":0,"11932":0,"12070":1,"12074":0,"12080":0,"12108":0,"12187":1,"12258":0,"12412":0,"12441":1,"12642":0,"12749":2,"12786":1,"12800":1,"12801":1,"12900":0,"12955":0,"12960":0,"12978":0,"13130":0,"13163":0,"13166":0,"13252":1,"13398":0,"13405":1,"13447":1,"13508":0,"13571":0,"13619":0,"13622":2,"13674":1,"13824":0,"13836":0,"14128":0,"14130":0,"14144":1,"14314":0,"14496":0,"14627":1,"14708":0,"14740":0,"14932":0,"14944":1,"15035":0,"15277":0,"15756":0,"16256":0,"16544":1,"17066":1,"17373":2,"17375":1,"17376":2,"17377":2,"17381":1,"17414":0,"17415":2,"17444":1,"17462":0,"17472":0,"17474":1,"17603":1,"17604":1,"17605":0,"17606":0,"17762":1,"17769":2,"18153":1,"18204":1,"18442":1,"18727":2,"18734":1,"19027":1,"19149":1,"19196":1,"19859":1,"19900":1,"19901":1,"20196":2,"20572":1,"20575":1,"20580":0,"20582":1,"20583":1,"20584":1,"20585":0,"20588":1,"21058":1,"21349":2,"21354":1,"21358":2,"21361":1,"21362":1,"21365":1,"21377":2,"21448":0,"21779":2,"21789":0,"21790":2,"21827":2,"21829":1,"21953":1,"21955":1,"21956":1,"21961":2,"22089":2,"22117":1,"22119":1,"22127":1,"22531":1,"22743":1}};
 
-            return MDM_FALLBACK_CARDS.filter(raw => {
-                if (idSet && !idSet.has(Number(raw.konamiID))) return false;
-                if (nameRegex || origFr) {
-                    const re = nameRegex ? new RegExp(nameRegex, 'i') : null;
-                    const normName = normalizeFrenchText(raw.name);
-                    const normFr = normalizeFrenchText(raw.nameFr || '');
-                    const matchEn = re ? (re.test(raw.name) || re.test(raw.archetype || '')) : false;
-                    const matchFr = origFr ? (normFr.includes(origFr) || normName.includes(origFr)) : false;
-                    if (!matchEn && !matchFr) return false;
-                }
-                if (archFilter && !(raw.archetype || '').toLowerCase().includes(archFilter)) return false;
-                if (typeFilter && (raw.type || '').toLowerCase() !== typeFilter) return false;
-                if (subTypeFilter) {
-                    const mTypes = (raw.monsterType || []).map(t => t.toLowerCase());
-                    if (!mTypes.includes(subTypeFilter)) return false;
-                }
-                if (attrFilter && (raw.attribute || '').toUpperCase() !== attrFilter) return false;
-                if (levelFilter && Number(raw.level) !== Number(levelFilter)) return false;
-                return true;
-            });
+        let mdBanlistPromise = null;
+        function loadMdBanlist() {
+            if (mdBanlistPromise) return mdBanlistPromise;
+            mdBanlistPromise = (async () => {
+                try {
+                    const c = JSON.parse(localStorage.getItem(MD_BANLIST_CACHE_KEY) || 'null');
+                    if (c && c.data && c.data.regulation && Date.now() - c.t < 12 * 3600 * 1000) return c.data;
+                } catch (_) {}
+                try {
+                    const data = await fetchJsonWithTimeout(MD_BANLIST_URL, 4000);
+                    if (data && data.regulation) {
+                        try { localStorage.setItem(MD_BANLIST_CACHE_KEY, JSON.stringify({ t: Date.now(), data })); } catch (_) {}
+                        return data;
+                    }
+                } catch (_) {}
+                return MD_BANLIST_SNAPSHOT;
+            })();
+            return mdBanlistPromise;
         }
 
-        // Convertit une carte de l'index FR officiel au format unifié Master Duel Meta
-        function normalizeFrApiCard(c) {
+        function banLabelFor(konamiId, regulation) {
+            if (konamiId === undefined || konamiId === null || konamiId === '') return null;
+            const v = regulation[String(konamiId)];
+            if (v === 0) return 'Forbidden';
+            if (v === 1) return 'Limited';
+            if (v === 2) return 'Semi-Limited';
+            return null;
+        }
+
+        function mapMdRarity(raw) {
+            const r = String(raw || '').toLowerCase();
+            if (!r) return null;
+            if (r === 'ur' || r.includes('ultra')) return 'UR';
+            if (r === 'sr' || r.includes('super')) return 'SR';
+            if (r === 'r' || r.includes('rare')) return 'R';
+            if (r === 'n' || r.includes('common') || r.includes('normal')) return 'N';
+            return null;
+        }
+
+        // Convertit une carte YGOPRODeck au format interne de l'application
+        function normalizeYgoCard(c, regulation) {
             if (!c) return null;
-            const enName = c.name_en || c.name || 'Unknown Card';
-            const knownMeta = MDM_KNOWN_META[enName] || {};
-            let banMd = knownMeta.banStatus || null;
-            const apiBan = c.banlist_info?.ban_md;
-            if (apiBan) banMd = apiBan;
-
-            const numericId = Number(c.id) || Math.floor(Math.random() * 90000000);
-            const imgUrl = c.card_images?.[0]?.image_url || '';
-            const imgSmallUrl = c.card_images?.[0]?.image_url_small || imgUrl;
-
+            const misc = (c.misc_info && c.misc_info[0]) || {};
+            const ban = banLabelFor(misc.konami_id, regulation || MD_BANLIST_SNAPSHOT.regulation);
+            const img = (c.card_images && c.card_images[0]) || {};
             return {
-                id: numericId,
-                _mdmId: '',
-                _konamiId: numericId,
-                _customImg: imgUrl,
-                _customImgSmall: imgSmallUrl,
-                name: enName,
-                nameFr: c.name || enName,
+                id: Number(c.id),
+                _konamiId: misc.konami_id || '',
+                _customImg: img.image_url || '',
+                _customImgSmall: img.image_url_small || img.image_url || '',
+                _url: c.ygoprodeck_url || '',
+                _views: Number(misc.viewsweek || misc.views || 0),
+                name: c.name || 'Unknown Card',
+                nameFr: c.name || 'Unknown Card',
                 type: c.type || 'Effect Monster',
                 attribute: (c.attribute || '').toUpperCase(),
                 race: c.race || '',
@@ -1211,211 +1148,129 @@
                 def: c.def,
                 desc: c.desc || '',
                 archetype: c.archetype || '',
-                _mdRarity: knownMeta.rarity || null,
-                _mdmUrl: `${MDM_SITE_BASE}/cards/${encodeURIComponent(enName)}`,
-                banlist_info: banMd ? { ban_md: banMd } : {}
+                _mdRarity: mapMdRarity(misc.md_rarity),
+                banlist_info: ban ? { ban_md: ban } : {}
             };
         }
 
-        async function fetchFromFrCatalog({ keyword = '', typeFilter = '', attrFilter = '', levelFilter = '', limit = 60 } = {}) {
-            const url = new URL(YGO_FR_API);
-            url.searchParams.set('language', 'fr');
-            url.searchParams.set('format', 'Master Duel');
-            url.searchParams.set('num', String(limit));
-            url.searchParams.set('offset', '0');
+        // Limiteur de débit : YGOPRODeck autorise 20 requêtes/s par IP (ban 1 h sinon)
+        let ygoNextSlot = 0;
+        function ygoSlot() {
+            const now = Date.now();
+            const at = Math.max(now, ygoNextSlot);
+            ygoNextSlot = at + 90; // ~11 requêtes/s maximum
+            return new Promise(r => setTimeout(r, at - now));
+        }
 
-            if (keyword) url.searchParams.set('fname', keyword);
-            if (typeFilter && typeFilter !== 'monster') url.searchParams.set('type', typeFilter);
-            if (attrFilter) url.searchParams.set('attribute', attrFilter);
-            if (levelFilter) url.searchParams.set('level', String(levelFilter));
-
-            const data = await fetchJsonWithTimeout(url.toString(), 4500);
-            if (!data || !Array.isArray(data.data)) return [];
-            let list = data.data.map(normalizeFrApiCard).filter(Boolean);
-            if (typeFilter === 'monster') {
-                list = list.filter(c => getCardCategory(c) === 'monster');
+        const ygoCache = new Map();
+        async function ygoFetch(params = {}, { lang = '' } = {}) {
+            const p = new URLSearchParams({ format: 'master duel', misc: 'yes' });
+            if (lang) p.set('language', lang);
+            for (const [k, v] of Object.entries(params)) {
+                if (v !== undefined && v !== null && v !== '') p.set(k, String(v));
             }
+            const url = `${YGO_API}?${p.toString()}`;
+            if (ygoCache.has(url)) return ygoCache.get(url);
+
+            const job = (async () => {
+                const regulation = (await loadMdBanlist()).regulation;
+                await ygoSlot();
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 9000);
+                try {
+                    const res = await fetch(url, { signal: controller.signal });
+                    if (res.status === 400) return []; // YGOPRODeck : 400 = aucune carte trouvée
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    return (data.data || []).map(c => normalizeYgoCard(c, regulation)).filter(Boolean);
+                } finally {
+                    clearTimeout(timer);
+                }
+            })();
+            ygoCache.set(url, job);
+            job.catch(() => ygoCache.delete(url));
+            return job;
+        }
+
+        const ygoBadge = (text) => {
+            const el = document.getElementById('mdm-status-badge');
+            if (el) el.textContent = text;
+        };
+
+        // Cartes par passcode (import .ydk, noms FR)
+        async function fetchCardsByIds(ids, lang = '') {
+            const unique = [...new Set(ids.map(Number).filter(Boolean))];
+            const chunks = [];
+            for (let i = 0; i < unique.length; i += 40) chunks.push(unique.slice(i, i + 40));
+            const lists = await Promise.all(chunks.map(ch => ygoFetch({ id: ch.join(',') }, { lang })));
+            return lists.flat();
+        }
+
+        // Carte exacte par nom anglais
+        async function fetchCardByName(name, strict = false) {
+            const key = name.toLowerCase();
+            let list = await ygoFetch({ name }).catch(() => []);
+            if (list.length === 0 && !strict) list = await ygoFetch({ fname: name, num: 5, offset: 0 }).catch(() => []);
+            return list.find(c => c.name.toLowerCase() === key) || (strict ? null : list[0]) || null;
+        }
+
+        // Toutes les cartes d'un archétype (Master Duel)
+        async function fetchArchetypeCards(archetype) {
+            return ygoFetch({ archetype });
+        }
+
+        // Staples Master Duel (marqués "staple" par YGOPRODeck), triés par popularité
+        let staplePoolPromise = null;
+        function fetchStaplePool() {
+            if (!staplePoolPromise) {
+                staplePoolPromise = ygoFetch({ staple: 'yes' })
+                    .then(l => l.sort((a, b) => b._views - a._views))
+                    .catch(() => { staplePoolPromise = null; return []; });
+            }
+            return staplePoolPromise;
+        }
+
+        // Recherche catalogue : anglais et français en parallèle, fusion par passcode
+        async function searchCards({ keyword = '', typeFilter = '', attrFilter = '', levelFilter = '', limit = 60 } = {}) {
+            const raw = (keyword || '').trim();
+            const base = { num: limit, offset: 0, sort: 'name' };
+            if (typeFilter && typeFilter !== 'monster') base.type = typeFilter;
+            if (attrFilter) base.attribute = attrFilter;
+            if (levelFilter) base.level = levelFilter;
+
+            const enKeyword = raw ? translateFrenchQueryToEnglish(raw) : '';
+            const [enList, frList] = await Promise.all([
+                ygoFetch({ ...base, ...(enKeyword ? { fname: enKeyword } : {}) }),
+                raw ? ygoFetch({ ...base, fname: raw }, { lang: 'fr' }).catch(() => []) : Promise.resolve([])
+            ]);
+
+            const byId = new Map(enList.map(c => [c.id, c]));
+            const missing = frList.filter(c => !byId.has(c.id)).map(c => c.id);
+            if (missing.length) {
+                const extra = await fetchCardsByIds(missing.slice(0, 40)).catch(() => []);
+                extra.forEach(c => byId.set(c.id, c));
+            }
+            for (const fr of frList) {
+                const target = byId.get(fr.id);
+                if (target) { target.nameFr = fr.name; target._descFr = fr.desc; }
+            }
+            let list = [...byId.values()];
+            if (typeFilter === 'monster') list = list.filter(c => getCardCategory(c) === 'monster');
             return list;
         }
 
-        async function fetchFromMdmApi(queryParams) {
-            const targetUrl = `${MDM_API_BASE}?${queryParams.toString()}`;
-            if (mdmQueryCache.has(targetUrl)) {
-                return mdmQueryCache.get(targetUrl);
-            }
-
-            const badge = document.getElementById('mdm-status-badge');
-
-            // 1. Tentative directe vers masterduelmeta.com
+        // Ajoute les noms français d'une liste de cartes (1 seule requête)
+        async function enrichFrenchNames(cards) {
             try {
-                const directData = await fetchJsonWithTimeout(targetUrl, 3500);
-                if (!Array.isArray(directData)) throw new Error('Invalid MDM array');
-                mdmQueryCache.set(targetUrl, directData);
-                if (badge) badge.textContent = 'Master Duel Meta API (En ligne)';
-                return directData;
-            } catch (_) {
-                // 2. Tentative via passerelles CORS en parallèle
-                try {
-                    const proxyCalls = CORS_PROXIES.map(async (proxy) => {
-                        const res = await fetchJsonWithTimeout(`${proxy}${encodeURIComponent(targetUrl)}`, 5000);
-                        if (!Array.isArray(res)) throw new Error('Invalid proxy MDM array');
-                        return res;
-                    });
-                    const proxyData = await Promise.any(proxyCalls);
-                    mdmQueryCache.set(targetUrl, proxyData);
-                    if (badge) badge.textContent = 'Master Duel Meta API (Relais)';
-                    return proxyData;
-                } catch (_proxyErr) {
-                    // 3. Repli propre sur le cache local Master Duel Meta
-                    if (badge) badge.textContent = 'Master Duel Meta (Cache local)';
-                    return queryFallbackMdmCards(queryParams);
-                }
-            }
-        }
-
-        function normalizeMdmCard(raw) {
-            if (!raw) return null;
-            const monsterTypes = Array.isArray(raw.monsterType) ? raw.monsterType : [];
-            const cardType = raw.type || 'Monster';
-            let fullType = cardType;
-
-            if (cardType === 'Spell') {
-                fullType = 'Spell Card';
-            } else if (cardType === 'Trap') {
-                fullType = 'Trap Card';
-            } else {
-                const tags = monsterTypes.map(t => t.toLowerCase());
-                if (tags.includes('fusion')) fullType = 'Fusion Monster';
-                else if (tags.includes('synchro')) fullType = 'Synchro Monster';
-                else if (tags.includes('xyz')) fullType = 'XYZ Monster';
-                else if (tags.includes('link')) fullType = 'Link Monster';
-                else if (tags.includes('ritual')) fullType = 'Ritual Effect Monster';
-                else if (tags.includes('pendulum')) fullType = 'Pendulum Effect Monster';
-                else if (tags.includes('normal')) fullType = 'Normal Monster';
-                else fullType = 'Effect Monster';
-            }
-
-            // Conversion statut Banlist réel Master Duel Meta
-            let banMd = null;
-            const bs = (raw.banStatus || '').toLowerCase();
-            if (bs.includes('forbidden') || bs.includes('banned')) banMd = 'Forbidden';
-            else if (bs === 'limited 1' || bs === 'limited') banMd = 'Limited';
-            else if (bs === 'limited 2' || bs === 'semi-limited') banMd = 'Semi-Limited';
-
-            // Conversion rareté réelle Master Duel (UR, SR, R, N)
-            const rawRarity = (raw.rarity || '').toUpperCase();
-            const mdRarity = ['UR', 'SR', 'R', 'N'].includes(rawRarity) ? rawRarity : null;
-
-            const numericId = Number(raw.konamiID) || Number(String(raw._id || '').replace(/\D/g, '').slice(0, 8)) || Math.floor(Math.random() * 90000000);
-
-            return {
-                id: numericId,
-                _mdmId: raw._id || '',
-                _konamiId: raw.konamiID || '',
-                name: raw.name || 'Unknown Card',
-                nameFr: raw.nameFr || raw.name || 'Unknown Card',
-                type: fullType,
-                attribute: (raw.attribute || '').toUpperCase(),
-                race: raw.race || '',
-                level: raw.level !== undefined ? Number(raw.level) : undefined,
-                linkval: raw.linkRating !== undefined ? Number(raw.linkRating) : undefined,
-                atk: raw.atk,
-                def: raw.def,
-                desc: raw.description || '',
-                archetype: raw.archetype || '',
-                _mdRarity: mdRarity,
-                _mdmUrl: raw.name ? `${MDM_SITE_BASE}/cards/${encodeURIComponent(raw.name)}` : MDM_SITE_BASE,
-                banlist_info: banMd ? { ban_md: banMd } : {}
-            };
-        }
-
-        function resolveMdmSearchTerm(rawInput) {
-            let clean = (rawInput || '').trim();
-            // Si l'utilisateur colle une URL https://www.masterduelmeta.com/cards/Fallen%20of%20Albaz
-            const urlMatch = clean.match(/masterduelmeta\.com\/cards\/([^/?#]+)/i);
-            if (urlMatch) {
-                try {
-                    clean = decodeURIComponent(urlMatch[1]).replace(/\+/g, ' ');
-                } catch {
-                    clean = urlMatch[1];
-                }
-            }
-            const norm = normalizeFrenchText(clean);
-            if (FR_TO_EN_ALIASES[norm]) return FR_TO_EN_ALIASES[norm];
-            return clean;
-        }
-
-        async function searchMasterDuelMeta({ keyword = '', typeFilter = '', attrFilter = '', levelFilter = '', limit = 60 } = {}) {
-            const rawTrimmed = (keyword || '').trim();
-            const params = new URLSearchParams();
-            params.set('limit', String(limit));
-            if (rawTrimmed) params.set('_origFr', rawTrimmed);
-
-            let resolvedKeyword = resolveMdmSearchTerm(rawTrimmed);
-            if (resolvedKeyword && !rawTrimmed.includes('masterduelmeta.com')) {
-                resolvedKeyword = await translateFrenchQueryToEnglish(resolvedKeyword);
-            }
-            if (resolvedKeyword) {
-                params.set('name[$regex]', resolvedKeyword);
-                params.set('name[$options]', 'i');
-            }
-
-            if (typeFilter === 'Spell Card') {
-                params.set('type', 'Spell');
-            } else if (typeFilter === 'Trap Card') {
-                params.set('type', 'Trap');
-            } else if (typeFilter === 'monster') {
-                params.set('type', 'Monster');
-            } else if (typeFilter) {
-                params.set('type', 'Monster');
-                const subType = typeFilter.split(' ')[0];
-                params.set('monsterType', subType === 'XYZ' ? 'Xyz' : subType);
-            }
-
-            if (attrFilter) params.set('attribute', attrFilter);
-            if (levelFilter) params.set('level', String(levelFilter));
-
-            // Exécution en parallèle : API Master Duel Meta + Index Français Master Duel
-            const [mdmRaw, frCards] = await Promise.all([
-                fetchFromMdmApi(params),
-                rawTrimmed || typeFilter || attrFilter || levelFilter
-                    ? fetchFromFrCatalog({ keyword: rawTrimmed, typeFilter, attrFilter, levelFilter, limit }).catch(() => [])
-                    : Promise.resolve([])
-            ]);
-
-            const mdmNormalized = mdmRaw.map(normalizeMdmCard).filter(Boolean);
-
-            // Fusion sans doublon : priorité aux métadonnées Master Duel Meta, enrichies du nom/texte français
-            const merged = [];
-            const byName = new Map();
-
-            for (const mc of mdmNormalized) {
-                const key = (mc.name || '').toLowerCase();
-                byName.set(key, mc);
-                merged.push(mc);
-            }
-
-            for (const fc of frCards) {
-                const key = (fc.name || '').toLowerCase();
-                if (byName.has(key)) {
-                    const existing = byName.get(key);
-                    if (fc.nameFr && fc.nameFr !== existing.name) existing.nameFr = fc.nameFr;
-                    if (fc.desc && (!existing.desc || existing.desc === fc.desc)) existing.desc = fc.desc;
-                    if (!existing._mdmId && fc._customImg) {
-                        existing._customImg = fc._customImg;
-                        existing._customImgSmall = fc._customImgSmall;
-                    }
-                } else {
-                    byName.set(key, fc);
-                    merged.push(fc);
-                }
-            }
-
-            return merged;
+                const ids = [...new Set(cards.map(c => c.id))];
+                const fr = await fetchCardsByIds(ids, 'fr');
+                const byId = new Map(fr.map(c => [c.id, c]));
+                cards.forEach(c => { const f = byId.get(c.id); if (f) c.nameFr = f.name; });
+            } catch (_) { /* noms anglais conservés */ }
         }
 
         // =========================================================================
-        // 2. INITIALISATION & RECHERCHE CATALOGUE (100% MASTER DUEL META)
+        // 2. INITIALISATION & RECHERCHE CATALOGUE (YGOPRODeck, format Master Duel)
         // =========================================================================
         const MDM_PRESET_QUERIES = {
             staples: ['Ash Blossom', 'Maxx "C"', 'Infinite Impermanence', 'Called by the Grave', 'Crossout Designator', 'Nibiru'],
@@ -1457,7 +1312,7 @@
                 });
             }
 
-            // Chargement initial des staples officielles depuis masterduelmeta.com
+            // Chargement initial des staples Master Duel
             loadPresetSearch('staples');
         });
 
@@ -1527,11 +1382,14 @@
         }
 
         function getCardImageUrl(card, small = true) {
-            if (card._mdmId) {
-                return `${MDM_IMG_CDN}/${card._mdmId}${small ? '_w140' : ''}.webp`;
-            }
             if (card._customImg || card._customImgSmall) {
                 return small ? (card._customImgSmall || card._customImg) : (card._customImg || card._customImgSmall);
+            }
+            if (card._mdmId) { // anciens decks sauvegardés
+                return `${MDM_IMG_CDN}/${card._mdmId}${small ? '_w140' : ''}.webp`;
+            }
+            if (card.id) {
+                return `https://images.ygoprodeck.com/images/cards${small ? '_small' : ''}/${card.id}.jpg`;
             }
             return `https://placehold.co/${small ? '168x246' : '336x492'}/0d1424/00e5ff?text=${encodeURIComponent(card.nameFr || card.name || 'MDM')}`;
         }
@@ -1553,7 +1411,7 @@
             if (msgBox) msgBox.classList.add('hidden');
 
             try {
-                const results = await searchMasterDuelMeta({
+                const results = await searchCards({
                     keyword: query,
                     typeFilter: typeVal,
                     attrFilter: attrVal,
@@ -1569,7 +1427,7 @@
                 allSearchResults = [];
                 filteredSearchResults = [];
                 renderCatalog();
-                showToast('Erreur de connexion à masterduelmeta.com.', 'error');
+                showToast('Erreur de connexion à YGOPRODeck.', 'error');
             } finally {
                 if (loader) loader.classList.add('hidden');
             }
@@ -1581,14 +1439,24 @@
             if (loader) loader.classList.remove('hidden');
 
             try {
+                if (presetKey === 'staples') {
+                    const pool = await fetchStaplePool();
+                    if (pool.length) {
+                        await enrichFrenchNames(pool.slice(0, 72));
+                        allSearchResults = pool.slice(0, 72);
+                        currentPage = 1;
+                        applyClientFilters();
+                        return;
+                    }
+                }
                 const terms = MDM_PRESET_QUERIES[presetKey] || ['Blue-Eyes'];
                 const aggregated = [];
                 const seen = new Set();
 
                 for (const term of terms) {
-                    const batch = await searchMasterDuelMeta({ keyword: term, limit: 12 });
+                    const batch = await searchCards({ keyword: term, limit: 12 });
                     for (const card of batch) {
-                        const key = card._mdmId || card.name;
+                        const key = card.id || card.name;
                         if (!seen.has(key)) {
                             seen.add(key);
                             aggregated.push(card);
@@ -1600,7 +1468,7 @@
                 currentPage = 1;
                 applyClientFilters();
             } catch (e) {
-                showToast('Impossible de charger ces cartes depuis masterduelmeta.com.', 'error');
+                showToast('Impossible de charger ces cartes depuis YGOPRODeck.', 'error');
             } finally {
                 if (loader) loader.classList.add('hidden');
             }
@@ -1767,10 +1635,10 @@
                 banBadge.classList.add('hidden');
             }
 
-            // Lien Master Duel Meta officiel
+            // Lien fiche YGOPRODeck
             const mdmLink = document.getElementById('insp-mdm-link');
             if (mdmLink) {
-                mdmLink.href = card._mdmUrl || `${MDM_SITE_BASE}/cards/${encodeURIComponent(card.name)}`;
+                mdmLink.href = card._url || `https://ygoprodeck.com/card/?search=${encodeURIComponent(card.name)}`;
             }
 
             // Boutons d'action
@@ -2219,11 +2087,9 @@
             }
 
             try {
-                const params = new URLSearchParams();
-                params.set('konamiID[$in]', uniqueIds.join(','));
-                params.set('limit', String(uniqueIds.length + 5));
-                const rawCards = await fetchFromMdmApi(params);
-                const byId = new Map(rawCards.map(normalizeMdmCard).filter(Boolean).map(c => [c.id, c]));
+                const cards = await fetchCardsByIds(uniqueIds);
+                await enrichFrenchNames(cards);
+                const byId = new Map(cards.map(c => [c.id, c]));
 
                 currentDeck.main = [];
                 currentDeck.extra = [];
@@ -2238,14 +2104,14 @@
 
                 renderDeck();
                 closeModal('modal-importexport');
-                showToast('Deck .YDK importé via MasterDuelMeta !', 'success');
+                showToast('Deck .YDK importé !', 'success');
             } catch (e) {
-                showToast("Erreur lors de l'importation .YDK depuis MasterDuelMeta.", 'error');
+                showToast("Erreur lors de l'importation .YDK.", 'error');
             }
         }
 
         // =========================================================================
-        // 6. GÉNÉRATEUR INTELLIGENT DE DECK (100% MASTER DUEL META)
+        // 6. GÉNÉRATEUR INTELLIGENT DE DECK (YGOPRODeck, format Master Duel)
         // =========================================================================
         function openDeckGeneratorModal(preselectedCard = null) {
             document.getElementById('modal-generator').classList.remove('hidden');
@@ -2259,7 +2125,7 @@
             document.getElementById('gen-pivot-img').src = getCardImageUrl(card, true);
             document.getElementById('gen-pivot-name').textContent = card.name;
             document.getElementById('gen-pivot-meta').textContent = `${card.type} • ${card.attribute || ''} ${card.race || ''} (${estimateMasterDuelRarity(card)})`;
-            document.getElementById('gen-pivot-arch').textContent = `Archétype MDM : ${card.archetype || 'Générique'}`;
+            document.getElementById('gen-pivot-arch').textContent = `Archétype : ${card.archetype || 'Générique'}`;
             document.getElementById('gen-search-dropdown').classList.add('hidden');
         }
 
@@ -2267,14 +2133,14 @@
             const q = (document.getElementById('gen-card-search')?.value || '').trim();
             if (!q) return;
             const dropdown = document.getElementById('gen-search-dropdown');
-            dropdown.innerHTML = '<div class="p-2 text-xs text-slate-400">Recherche sur masterduelmeta.com...</div>';
+            dropdown.innerHTML = '<div class="p-2 text-xs text-slate-400">Recherche sur YGOPRODeck...</div>';
             dropdown.classList.remove('hidden');
 
             try {
-                const results = await searchMasterDuelMeta({ keyword: q, limit: 15 });
+                const results = await searchCards({ keyword: q, limit: 15 });
                 dropdown.innerHTML = '';
                 if (results.length === 0) {
-                    dropdown.innerHTML = '<div class="p-2 text-xs text-slate-400">Aucune carte trouvée sur Master Duel Meta.</div>';
+                    dropdown.innerHTML = '<div class="p-2 text-xs text-slate-400">Aucune carte trouvée pour Master Duel.</div>';
                     return;
                 }
 
@@ -2294,70 +2160,27 @@
                     dropdown.appendChild(row);
                 });
             } catch (e) {
-                dropdown.innerHTML = '<div class="p-2 text-xs text-red-400">Erreur de connexion à masterduelmeta.com.</div>';
+                dropdown.innerHTML = '<div class="p-2 text-xs text-red-400">Erreur de connexion à YGOPRODeck.</div>';
             }
         }
 
         async function quickSelectPivot(cardName) {
             try {
-                const results = await searchMasterDuelMeta({ keyword: cardName, limit: 5 });
+                const results = await searchCards({ keyword: cardName, limit: 5 });
                 if (results.length > 0) {
                     setPivotCard(results[0]);
                 }
             } catch (e) {
-                showToast('Impossible de charger la carte pivot depuis MasterDuelMeta.', 'error');
+                showToast('Impossible de charger la carte pivot depuis YGOPRODeck.', 'error');
             }
         }
 
-        // ---- Génération : recherche exacte, rapide, en parallèle (sans traduction FR ni appel FR) ----
-        const GEN_CARD_CACHE = new Map();
-
-        async function fetchCardExact(name) {
-            const key = name.toLowerCase();
-            if (GEN_CARD_CACHE.has(key)) return GEN_CARD_CACHE.get(key);
-            const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const p = (async () => {
-                for (const pattern of [`^${escaped}$`, escaped]) {
-                    try {
-                        const params = new URLSearchParams();
-                        params.set('limit', '5');
-                        params.set('name[$regex]', pattern);
-                        params.set('name[$options]', 'i');
-                        const raw = await fetchFromMdmApi(params);
-                        const cards = raw.map(normalizeMdmCard).filter(Boolean);
-                        const exact = cards.find(c => c.name.toLowerCase() === key);
-                        if (exact) return exact;
-                        if (pattern === escaped && cards[0]) return cards[0];
-                    } catch (_) { /* on tente le motif suivant */ }
-                }
-                return null;
-            })();
-            GEN_CARD_CACHE.set(key, p);
-            return p;
-        }
-
-        // Exécute des tâches en parallèle avec une limite de concurrence
-        async function mapLimit(items, limit, fn) {
-            const results = new Array(items.length);
-            let i = 0;
-            const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-                while (i < items.length) {
-                    const idx = i++;
-                    results[idx] = await fn(items[idx]);
-                }
-            });
-            await Promise.all(workers);
-            return results;
-        }
-
-        const GEN_FILLER_NAMES = [
-            'Pot of Prosperity', 'Pot of Desires', 'Pot of Extravagance', 'Triple Tactics Talent',
-            'Triple Tactics Thrust', 'Foolish Burial', 'Upstart Goblin', 'Monster Reborn',
-            'Mystical Space Typhoon', 'Cosmic Cyclone', 'Dark Ruler No More', 'Evenly Matched',
-            'Solemn Strike', 'Solemn Judgment', 'Effect Veiler', 'Ghost Belle & Haunted Mansion',
-            'Ghost Ogre & Snow Rabbit', 'Nibiru, the Primal Being', 'Droll & Lock Bird',
-            'Forbidden Droplet', 'Lightning Storm', 'Called by the Grave', 'Crossout Designator',
-            'Infinite Impermanence', 'Ash Blossom & Joyous Spring', 'Maxx "C"'
+        // ---- Génération de deck à partir de YGOPRODeck (format Master Duel) ----
+        const HANDTRAP_PRIORITY = [
+            'Ash Blossom & Joyous Spring', 'Maxx "C"', 'Infinite Impermanence', 'Effect Veiler',
+            'Nibiru, the Primal Being', 'Droll & Lock Bird', 'Ghost Ogre & Snow Rabbit',
+            'Ghost Belle & Haunted Mansion', 'Called by the Grave', 'Crossout Designator',
+            'Forbidden Droplet', 'Lightning Storm', 'Evenly Matched', 'Dark Ruler No More'
         ];
 
         async function runDeckGeneration() {
@@ -2390,7 +2213,6 @@
                     isExtra: isExtraDeckCard(pivot),
                     isNormalHigh: (pivot.type || '').includes('Normal') && Number(pivot.level || 0) >= 7
                 };
-
                 const locks = {
                     fusionOnly: /except fusion monsters/.test(descLower),
                     cyberseOnly: /cyberse monsters/.test(descLower) && /cannot special summon/.test(descLower),
@@ -2409,7 +2231,6 @@
                     const already = countByKey.get(key) || 0;
                     const toAdd = Math.max(0, Math.min(copies, limit - already));
                     if (toAdd <= 0) return;
-
                     const dest = zone === 'auto' ? (isExtraDeckCard(card) ? extraPool : mainPool) : (zone === 'extra' ? extraPool : mainPool);
                     const cap = dest === mainPool ? targetSize : 15;
                     for (let i = 0; i < toAdd && dest.length < cap; i++) {
@@ -2418,13 +2239,25 @@
                     }
                 };
 
-                // ---- Liste de toutes les requêtes nécessaires, connue dès le départ ----
-                const quotedNames = [...(pivot.desc || '').matchAll(/"([^"]{3,45})"/g)]
-                    .map(m => m[1])
-                    .filter(q => q.toLowerCase() !== pivot.name.toLowerCase())
-                    .slice(0, 6);
+                const quotedIn = (text) => [...(text || '').matchAll(/"([^"]{3,45})"/g)].map(m => m[1].trim());
 
-                const engineDefs = []; // { names: [...], reason }
+                // ---- Vague 1 : archétype, staples, cartes citées, moteurs (en parallèle) ----
+                stepText.textContent = 'Chargement de l’archétype et des staples (YGOPRODeck)...';
+
+                const archTerm = pivot.archetype || (pivot.name || '').split(/[\s-]/)[0];
+                const archPromise = (async () => {
+                    try {
+                        if (pivot.archetype) return await fetchArchetypeCards(pivot.archetype);
+                        if (archTerm && archTerm.length >= 3) return await ygoFetch({ fname: archTerm, num: 60, offset: 0 });
+                    } catch (_) {}
+                    return [];
+                })();
+                const staplePromise = fetchStaplePool();
+
+                const pivotQuoted = [...new Set(quotedIn(pivot.desc))]
+                    .filter(q => q.toLowerCase() !== pivot.name.toLowerCase()).slice(0, 6);
+
+                const engineDefs = [];
                 const engineReasons = [];
                 if (includeEngines) {
                     if (pivot.attribute === 'LIGHT' || pivot.attribute === 'DARK') {
@@ -2454,82 +2287,80 @@
                 }
                 const engineNames = engineDefs.flat();
 
-                const stapleNames = style === 'going-second'
-                    ? ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Forbidden Droplet', 'Lightning Storm', 'Infinite Impermanence']
-                    : ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Called by the Grave', 'Crossout Designator', 'Infinite Impermanence'];
+                const [themeCardsRaw, staplePool, pivotQuotedCards, engineCards] = await Promise.all([
+                    archPromise,
+                    includeStaples ? staplePromise : staplePromise.then(l => l),
+                    Promise.all(pivotQuoted.map(n => fetchCardByName(n, true))),
+                    Promise.all(engineNames.map(n => fetchCardByName(n, true)))
+                ]);
 
-                const extraNames = (!strictLocks || !locks.fusionOnly)
-                    ? ['S:P Little Knight', 'I:P Masquerena', 'Apollousa, Bow of the Goddess', 'Accesscode Talker', 'Knightmare Unicorn', 'Baronne de Fleur', 'Divine Arsenal AA-ZEUS - Sky Thunder', 'Number 41: Bagooska the Terribly Tired Tapir', 'Underworld Goddess of the Closed World', 'Mekk-Knight Crusadia Avramax', 'Linkuriboh', 'Knightmare Phoenix']
-                    : ['Garura, Wings of Resonant Life', 'Mudragon of the Swamp', 'Predaplant Dragostapelia', 'Starving Venom Fusion Dragon'];
+                const themeCards = themeCardsRaw.filter(c => c.name.toLowerCase() !== pivot.name.toLowerCase());
+                const themeNames = new Set(themeCards.map(c => c.name.toLowerCase()));
+                themeNames.add(pivot.name.toLowerCase());
 
-                // ---- Une seule vague de requêtes en parallèle ----
-                stepText.textContent = 'Récupération des cartes (requêtes en parallèle)...';
-
-                const archTerm = pivot.archetype || (pivot.name || '').split(/[\s-]/)[0];
-                const archPromise = (async () => {
-                    if (!archTerm || archTerm.length < 3) return [];
-                    const archParams = new URLSearchParams();
-                    archParams.set('limit', '100');
-                    if (pivot.archetype) {
-                        archParams.set('archetype', pivot.archetype);
-                    } else {
-                        archParams.set('name[$regex]', archTerm);
-                        archParams.set('name[$options]', 'i');
+                // ---- Vague 2 : cartes de soutien citées dans les textes de l'archétype ----
+                stepText.textContent = 'Détection des cartes de soutien citées par l’archétype...';
+                const freq = new Map();
+                for (const c of [pivot, ...themeCards]) {
+                    for (const q of new Set(quotedIn(c.desc))) {
+                        const k = q.toLowerCase();
+                        if (themeNames.has(k)) continue;
+                        if (pivot.archetype && k === pivot.archetype.toLowerCase()) continue;
+                        freq.set(q, (freq.get(q) || 0) + 1);
                     }
-                    try {
-                        const raw = await fetchFromMdmApi(archParams);
-                        return raw.map(normalizeMdmCard).filter(Boolean);
-                    } catch (_) { return []; }
-                })();
+                }
+                const supportNames = [...freq.entries()]
+                    .filter(([, n]) => n >= 2)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 8);
+                const supportCards = await Promise.all(supportNames.map(([n]) => fetchCardByName(n, true)));
 
-                const allNames = [...new Set([
-                    ...quotedNames,
-                    ...engineNames,
-                    ...(includeStaples ? stapleNames : []),
-                    ...GEN_FILLER_NAMES,
-                    ...extraNames
-                ])];
-                const namePromise = mapLimit(allNames, 8, fetchCardExact);
-
-                const [themeCards] = await Promise.all([archPromise, namePromise]);
-                const get = (n) => GEN_CARD_CACHE.get(n.toLowerCase()); // promesse déjà résolue
-                const resolved = async (n) => (await get(n)) || null;
+                // ---- Assemblage ----
+                stepText.textContent = 'Assemblage du Main Deck et de l’Extra Deck...';
 
                 // 1. Pivot
                 const pivotCopies = role.isExtra ? 2 : (role.isNormalHigh && optimizeRatios ? 2 : 3);
                 pushCards(pivot, pivotCopies);
 
-                // 2. Cartes citées dans l'effet
-                for (const q of quotedNames) pushCards(await resolved(q), 3);
+                // 2. Cartes citées par le pivot
+                pivotQuotedCards.forEach(c => pushCards(c, 3));
 
-                // 3. Archétype : tuteurs/extenders d'abord, puis le reste
-                const isTutor = (c) => /add 1|special summon 1|fusion summon|ritual summon/.test((c.desc || '').toLowerCase());
+                // 3. Archétype : tuteurs et extenders d'abord, cartes lourdes en dernier
+                const isTutor = (c) => /add 1|special summon 1|fusion summon|ritual summon|synchro summon|xyz summon/.test((c.desc || '').toLowerCase());
                 const isBrick = (c) => getCardCategory(c) === 'monster' && !isExtraDeckCard(c) &&
                     Number(c.level || 0) >= 7 && !/special summon this card/.test((c.desc || '').toLowerCase());
-                const archList = themeCards
-                    .filter(c => c.name.toLowerCase() !== pivot.name.toLowerCase())
-                    .sort((a, b) => Number(isTutor(b)) - Number(isTutor(a)));
-
-                for (const c of archList) {
+                const rank = (c) => isTutor(c) ? 0 : (isBrick(c) ? 2 : 1);
+                const archMain = themeCards.filter(c => !isExtraDeckCard(c)).sort((a, b) => rank(a) - rank(b) || b._views - a._views);
+                for (const c of archMain) {
                     const copies = isTutor(c) ? 3 : (isBrick(c) && optimizeRatios ? 1 : 2);
                     pushCards(c, copies);
                 }
 
-                // 4. Moteurs génériques
-                for (const n of engineNames) pushCards(await resolved(n), 2);
+                // 4. Soutien détecté (plus une carte est citée, plus on en joue)
+                supportNames.forEach(([, n], i) => pushCards(supportCards[i], n >= 4 ? 3 : 2));
 
-                // 5. Staples
+                // 5. Moteurs génériques
+                engineCards.forEach(c => pushCards(c, 2));
+
+                // 6. Staples Master Duel (YGOPRODeck, filtrés par la banlist MD)
+                const stapleByName = new Map(staplePool.map(c => [c.name.toLowerCase(), c]));
                 if (includeStaples) {
-                    for (const n of stapleNames) pushCards(await resolved(n), 3);
+                    const order = style === 'going-second'
+                        ? ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Forbidden Droplet', 'Lightning Storm', 'Infinite Impermanence']
+                        : ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Called by the Grave', 'Crossout Designator', 'Infinite Impermanence'];
+                    for (const n of order) pushCards(stapleByName.get(n.toLowerCase()), 3);
                 }
 
-                // 6. Complétion garantie du Main Deck
-                //    a) cartes génériques
-                for (const n of GEN_FILLER_NAMES) {
+                // 7. Complétion garantie
+                const isHandtrap = (c) => getCardCategory(c) === 'monster' && /from your hand/.test((c.desc || '').toLowerCase());
+                const fillerPool = [
+                    ...HANDTRAP_PRIORITY.map(n => stapleByName.get(n.toLowerCase())).filter(Boolean),
+                    ...staplePool.filter(c => !isExtraDeckCard(c) && (getCardCategory(c) !== 'monster' || isHandtrap(c)))
+                ];
+                for (const c of fillerPool) {
                     if (mainPool.length >= targetSize) break;
-                    pushCards(await resolved(n), 2);
+                    pushCards(c, 2);
                 }
-                //    b) compléter les exemplaires des cartes déjà présentes (hors "bricks" en premier)
                 const topUp = (allowBricks) => {
                     const distinct = [...new Map(mainPool.map(c => [c.name.toLowerCase(), c])).values()];
                     for (const c of distinct) {
@@ -2541,30 +2372,31 @@
                 topUp(false);
                 if (mainPool.length < targetSize) topUp(true);
 
-                // 7. Extra Deck : cartes d'archétype déjà ajoutées, puis staples d'Extra
-                stepText.textContent = 'Assemblage de l’Extra Deck...';
-                for (const n of extraNames) {
+                // 8. Extra Deck : cartes de l'archétype, puis Extra Deck staples
+                const lockOk = (c) => !(strictLocks && locks.fusionOnly) || (c.type || '').includes('Fusion');
+                const archExtra = themeCards.filter(c => isExtraDeckCard(c) && lockOk(c)).sort((a, b) => b._views - a._views);
+                archExtra.forEach(c => pushCards(c, 1, 'extra'));
+                const stapleExtra = staplePool.filter(c => isExtraDeckCard(c) && lockOk(c));
+                for (const c of stapleExtra) {
                     if (extraPool.length >= 15) break;
-                    const ec = await resolved(n);
-                    if (!ec) continue;
-                    if (strictLocks && locks.fusionOnly && !(ec.type || '').includes('Fusion')) continue;
-                    pushCards(ec, 1, 'extra');
+                    pushCards(c, 1, 'extra');
                 }
 
                 if (mainPool.length < targetSize) {
                     showToast(`Seulement ${mainPool.length}/${targetSize} cartes trouvées (API peu réactive ?). Réessayez.`, 'warning');
                 }
 
-                lastGeneratedProposal = {
-                    name: `Deck ${pivot.name}`,
-                    main: mainPool.slice(0, targetSize),
-                    extra: extraPool.slice(0, 15)
-                };
+                const proposalMain = mainPool.slice(0, targetSize);
+                const proposalExtra = extraPool.slice(0, 15);
 
+                stepText.textContent = 'Traduction des noms de cartes...';
+                await enrichFrenchNames([...proposalMain, ...proposalExtra]);
+
+                lastGeneratedProposal = { name: `Deck ${pivot.name}`, main: proposalMain, extra: proposalExtra };
                 renderGenerationReport(lastGeneratedProposal, pivot, engineReasons, locks);
             } catch (err) {
                 console.error(err);
-                showToast('Erreur durant la génération depuis masterduelmeta.com.', 'error');
+                showToast('Erreur durant la génération depuis YGOPRODeck.', 'error');
             } finally {
                 loader.classList.add('hidden');
             }
@@ -2580,7 +2412,7 @@
             const synergyGrid = document.getElementById('gen-synergy-cards');
             synergyGrid.innerHTML = `
                 <div class="bg-md-panel border border-md-border rounded-lg p-2.5">
-                    <div class="font-bold text-md-gold mb-1">Cœur & Archétype Master Duel Meta</div>
+                    <div class="font-bold text-md-gold mb-1">Cœur & Archétype</div>
                     <p class="text-slate-300">Articulé autour de <strong>${pivot.name}</strong> (${pivot.archetype || 'Thème libre'}) avec ses tuteurs et extenders officiels.</p>
                 </div>
                 <div class="bg-md-panel border border-md-border rounded-lg p-2.5">
