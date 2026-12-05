@@ -2309,6 +2309,57 @@
             }
         }
 
+        // ---- Génération : recherche exacte, rapide, en parallèle (sans traduction FR ni appel FR) ----
+        const GEN_CARD_CACHE = new Map();
+
+        async function fetchCardExact(name) {
+            const key = name.toLowerCase();
+            if (GEN_CARD_CACHE.has(key)) return GEN_CARD_CACHE.get(key);
+            const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const p = (async () => {
+                for (const pattern of [`^${escaped}$`, escaped]) {
+                    try {
+                        const params = new URLSearchParams();
+                        params.set('limit', '5');
+                        params.set('name[$regex]', pattern);
+                        params.set('name[$options]', 'i');
+                        const raw = await fetchFromMdmApi(params);
+                        const cards = raw.map(normalizeMdmCard).filter(Boolean);
+                        const exact = cards.find(c => c.name.toLowerCase() === key);
+                        if (exact) return exact;
+                        if (pattern === escaped && cards[0]) return cards[0];
+                    } catch (_) { /* on tente le motif suivant */ }
+                }
+                return null;
+            })();
+            GEN_CARD_CACHE.set(key, p);
+            return p;
+        }
+
+        // Exécute des tâches en parallèle avec une limite de concurrence
+        async function mapLimit(items, limit, fn) {
+            const results = new Array(items.length);
+            let i = 0;
+            const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+                while (i < items.length) {
+                    const idx = i++;
+                    results[idx] = await fn(items[idx]);
+                }
+            });
+            await Promise.all(workers);
+            return results;
+        }
+
+        const GEN_FILLER_NAMES = [
+            'Pot of Prosperity', 'Pot of Desires', 'Pot of Extravagance', 'Triple Tactics Talent',
+            'Triple Tactics Thrust', 'Foolish Burial', 'Upstart Goblin', 'Monster Reborn',
+            'Mystical Space Typhoon', 'Cosmic Cyclone', 'Dark Ruler No More', 'Evenly Matched',
+            'Solemn Strike', 'Solemn Judgment', 'Effect Veiler', 'Ghost Belle & Haunted Mansion',
+            'Ghost Ogre & Snow Rabbit', 'Nibiru, the Primal Being', 'Droll & Lock Bird',
+            'Forbidden Droplet', 'Lightning Storm', 'Called by the Grave', 'Crossout Designator',
+            'Infinite Impermanence', 'Ash Blossom & Joyous Spring', 'Maxx "C"'
+        ];
+
         async function runDeckGeneration() {
             if (!selectedPivotCard) {
                 showToast('Veuillez sélectionner une carte pivot avant de générer.', 'warning');
@@ -2335,13 +2386,10 @@
                 const pivot = selectedPivotCard;
                 const descLower = (pivot.desc || '').toLowerCase();
 
-                const classifyPivot = () => {
-                    const isExtra = isExtraDeckCard(pivot);
-                    const isNormalHigh = (pivot.type || '').includes('Normal') && Number(pivot.level || 0) >= 7;
-                    const isStarter = /add 1|special summon 1|set 1/.test(descLower);
-                    return { isExtra, isNormalHigh, isStarter };
+                const role = {
+                    isExtra: isExtraDeckCard(pivot),
+                    isNormalHigh: (pivot.type || '').includes('Normal') && Number(pivot.level || 0) >= 7
                 };
-                const role = classifyPivot();
 
                 const locks = {
                     fusionOnly: /except fusion monsters/.test(descLower),
@@ -2370,130 +2418,141 @@
                     }
                 };
 
-                // 1. Ajouter la carte pivot
-                const pivotCopies = role.isExtra ? 2 : (role.isNormalHigh && optimizeRatios ? 2 : 3);
-                pushCards(pivot, pivotCopies);
-
-                // 2. Cartes citées entre guillemets dans l'effet officiel
-                stepText.textContent = 'Extraction des mentions directes sur masterduelmeta.com...';
-                const quotedMatches = [...(pivot.desc || '').matchAll(/"([^"]{3,45})"/g)]
+                // ---- Liste de toutes les requêtes nécessaires, connue dès le départ ----
+                const quotedNames = [...(pivot.desc || '').matchAll(/"([^"]{3,45})"/g)]
                     .map(m => m[1])
-                    .filter(q => q.toLowerCase() !== pivot.name.toLowerCase());
+                    .filter(q => q.toLowerCase() !== pivot.name.toLowerCase())
+                    .slice(0, 6);
 
-                for (const qName of quotedMatches.slice(0, 6)) {
-                    const found = await searchMasterDuelMeta({ keyword: qName, limit: 3 });
-                    if (found.length > 0) {
-                        pushCards(found[0], 3);
+                const engineDefs = []; // { names: [...], reason }
+                const engineReasons = [];
+                if (includeEngines) {
+                    if (pivot.attribute === 'LIGHT' || pivot.attribute === 'DARK') {
+                        engineDefs.push(['Bystial Magnamhut', 'Bystial Druiswurm', 'Chaos Space']);
+                        engineReasons.push('Moteur Bystial & Chaos (Lumière/Ténèbres)');
+                    }
+                    if (Number(pivot.level) === 1 && pivot.attribute === 'FIRE') {
+                        engineDefs.push(['Diabellstar the Black Witch', 'WANTED: Seeker of Sinful Spoils', 'Original Sinful Spoils - Snake-Eye']);
+                        engineReasons.push('Moteur Diabellstar / Sinful Spoils');
+                    }
+                    if (Number(pivot.level) === 8) {
+                        engineDefs.push(['Trade-In', 'Imsety, Glory of Horus', "King's Sarcophagus"]);
+                        engineReasons.push('Moteur Horus & Trade-In (Niveau 8)');
+                    }
+                    if ((pivot.race || '').toLowerCase() === 'warrior') {
+                        engineDefs.push(['Reinforcement of the Army']);
+                        engineReasons.push('Renfort de l’Armée (Guerrier)');
+                    }
+                    if ((pivot.race || '').toLowerCase() === 'cyberse') {
+                        engineDefs.push(['Cynet Mining']);
+                        engineReasons.push('Minage Cynet (Cyberse)');
+                    }
+                    if (descLower.includes('fusion')) {
+                        engineDefs.push(['Super Polymerization', 'Polymerization']);
+                        engineReasons.push('Package Fusion / Super Polymérisation');
                     }
                 }
+                const engineNames = engineDefs.flat();
 
-                // 3. Recherche des cartes de l'archétype officiel Master Duel Meta
+                const stapleNames = style === 'going-second'
+                    ? ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Forbidden Droplet', 'Lightning Storm', 'Infinite Impermanence']
+                    : ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Called by the Grave', 'Crossout Designator', 'Infinite Impermanence'];
+
+                const extraNames = (!strictLocks || !locks.fusionOnly)
+                    ? ['S:P Little Knight', 'I:P Masquerena', 'Apollousa, Bow of the Goddess', 'Accesscode Talker', 'Knightmare Unicorn', 'Baronne de Fleur', 'Divine Arsenal AA-ZEUS - Sky Thunder', 'Number 41: Bagooska the Terribly Tired Tapir', 'Underworld Goddess of the Closed World', 'Mekk-Knight Crusadia Avramax', 'Linkuriboh', 'Knightmare Phoenix']
+                    : ['Garura, Wings of Resonant Life', 'Mudragon of the Swamp', 'Predaplant Dragostapelia', 'Starving Venom Fusion Dragon'];
+
+                // ---- Une seule vague de requêtes en parallèle ----
+                stepText.textContent = 'Récupération des cartes (requêtes en parallèle)...';
+
                 const archTerm = pivot.archetype || (pivot.name || '').split(/[\s-]/)[0];
-                stepText.textContent = `Extraction de l'archétype "${archTerm}" sur MasterDuelMeta...`;
-
-                if (archTerm && archTerm.length >= 3) {
+                const archPromise = (async () => {
+                    if (!archTerm || archTerm.length < 3) return [];
                     const archParams = new URLSearchParams();
-                    archParams.set('limit', '60');
+                    archParams.set('limit', '100');
                     if (pivot.archetype) {
                         archParams.set('archetype', pivot.archetype);
                     } else {
                         archParams.set('name[$regex]', archTerm);
                         archParams.set('name[$options]', 'i');
                     }
-                    const rawArch = await fetchFromMdmApi(archParams);
-                    const themeCards = rawArch.map(normalizeMdmCard).filter(Boolean);
-                    const archLimitFactor = style === 'pure' ? 1.0 : 0.78;
+                    try {
+                        const raw = await fetchFromMdmApi(archParams);
+                        return raw.map(normalizeMdmCard).filter(Boolean);
+                    } catch (_) { return []; }
+                })();
 
-                    for (const c of themeCards) {
-                        if (c.name.toLowerCase() === pivot.name.toLowerCase()) continue;
-                        const cDesc = (c.desc || '').toLowerCase();
-                        const isTut = /add 1|special summon 1|fusion summon|ritual summon/.test(cDesc);
-                        const isBrick = getCardCategory(c) === 'monster' && !isExtraDeckCard(c) && Number(c.level || 0) >= 7 && !/special summon this card/.test(cDesc);
-                        let copies = isTut ? 3 : (isBrick && optimizeRatios ? 1 : 2);
-                        if (style !== 'pure' && copies === 2 && mainPool.length > targetSize * 0.45) copies = 1;
-                        if (Math.random() <= archLimitFactor || isTut) {
-                            pushCards(c, copies);
-                        }
-                    }
+                const allNames = [...new Set([
+                    ...quotedNames,
+                    ...engineNames,
+                    ...(includeStaples ? stapleNames : []),
+                    ...GEN_FILLER_NAMES,
+                    ...extraNames
+                ])];
+                const namePromise = mapLimit(allNames, 8, fetchCardExact);
+
+                const [themeCards] = await Promise.all([archPromise, namePromise]);
+                const get = (n) => GEN_CARD_CACHE.get(n.toLowerCase()); // promesse déjà résolue
+                const resolved = async (n) => (await get(n)) || null;
+
+                // 1. Pivot
+                const pivotCopies = role.isExtra ? 2 : (role.isNormalHigh && optimizeRatios ? 2 : 3);
+                pushCards(pivot, pivotCopies);
+
+                // 2. Cartes citées dans l'effet
+                for (const q of quotedNames) pushCards(await resolved(q), 3);
+
+                // 3. Archétype : tuteurs/extenders d'abord, puis le reste
+                const isTutor = (c) => /add 1|special summon 1|fusion summon|ritual summon/.test((c.desc || '').toLowerCase());
+                const isBrick = (c) => getCardCategory(c) === 'monster' && !isExtraDeckCard(c) &&
+                    Number(c.level || 0) >= 7 && !/special summon this card/.test((c.desc || '').toLowerCase());
+                const archList = themeCards
+                    .filter(c => c.name.toLowerCase() !== pivot.name.toLowerCase())
+                    .sort((a, b) => Number(isTutor(b)) - Number(isTutor(a)));
+
+                for (const c of archList) {
+                    const copies = isTutor(c) ? 3 : (isBrick(c) && optimizeRatios ? 1 : 2);
+                    pushCards(c, copies);
                 }
 
-                // 4. Moteurs génériques synergiques selon Type / Attribut / Niveau / Mécanique
-                const engineReasons = [];
-                if (includeEngines) {
-                    stepText.textContent = 'Ajout des moteurs synergiques depuis MasterDuelMeta...';
-                    const engineQueries = [];
-                    if (pivot.attribute === 'LIGHT' || pivot.attribute === 'DARK') {
-                        engineQueries.push('Bystial Magnamhut', 'Bystial Druiswurm', 'Chaos Space');
-                        engineReasons.push('Moteur Bystial & Chaos (Lumière/Ténèbres)');
-                    }
-                    if (Number(pivot.level) === 1 && pivot.attribute === 'FIRE') {
-                        engineQueries.push('Diabellstar the Black Witch', 'WANTED: Seeker of Sinful Spoils', 'Original Sinful Spoils - Snake-Eye');
-                        engineReasons.push('Moteur Diabellstar / Sinful Spoils');
-                    }
-                    if (Number(pivot.level) === 8) {
-                        engineQueries.push('Trade-In', 'Imsety, Glory of Horus', 'King\'s Sarcophagus');
-                        engineReasons.push('Moteur Horus & Trade-In (Niveau 8)');
-                    }
-                    if ((pivot.race || '').toLowerCase() === 'warrior') {
-                        engineQueries.push('Reinforcement of the Army');
-                        engineReasons.push('Renfort de l’Armée (Guerrier)');
-                    }
-                    if ((pivot.race || '').toLowerCase() === 'cyberse') {
-                        engineQueries.push('Cynet Mining');
-                        engineReasons.push('Minage Cynet (Cyberse)');
-                    }
-                    if (descLower.includes('fusion')) {
-                        engineQueries.push('Super Polymerization', 'Polymerization');
-                        engineReasons.push('Package Fusion / Super Polymérisation');
-                    }
+                // 4. Moteurs génériques
+                for (const n of engineNames) pushCards(await resolved(n), 2);
 
-                    for (const eq of engineQueries) {
-                        const found = await searchMasterDuelMeta({ keyword: eq, limit: 2 });
-                        if (found.length > 0) {
-                            pushCards(found[0], 2);
-                        }
-                    }
-                }
-
-                // 5. Staples réelles Master Duel Meta
+                // 5. Staples
                 if (includeStaples) {
-                    stepText.textContent = 'Intégration des Staples Master Duel Meta...';
-                    const stapleQueries = style === 'going-second'
-                        ? ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Forbidden Droplet', 'Lightning Storm', 'Infinite Impermanence']
-                        : ['Ash Blossom & Joyous Spring', 'Maxx "C"', 'Called by the Grave', 'Crossout Designator', 'Infinite Impermanence'];
-
-                    for (const sq of stapleQueries) {
-                        const found = await searchMasterDuelMeta({ keyword: sq, limit: 2 });
-                        if (found.length > 0) {
-                            pushCards(found[0], 3);
-                        }
-                    }
+                    for (const n of stapleNames) pushCards(await resolved(n), 3);
                 }
 
-                // 6. Compléter le Main Deck jusqu'à targetSize
-                if (mainPool.length < targetSize) {
-                    const fillerQueries = ['Pot of Prosperity', 'Pot of Extravagance', 'Triple Tactics Talent', 'Foolish Burial', 'Effect Veiler'];
-                    for (const fq of fillerQueries) {
+                // 6. Complétion garantie du Main Deck
+                //    a) cartes génériques
+                for (const n of GEN_FILLER_NAMES) {
+                    if (mainPool.length >= targetSize) break;
+                    pushCards(await resolved(n), 2);
+                }
+                //    b) compléter les exemplaires des cartes déjà présentes (hors "bricks" en premier)
+                const topUp = (allowBricks) => {
+                    const distinct = [...new Map(mainPool.map(c => [c.name.toLowerCase(), c])).values()];
+                    for (const c of distinct) {
                         if (mainPool.length >= targetSize) break;
-                        const found = await searchMasterDuelMeta({ keyword: fq, limit: 2 });
-                        if (found.length > 0) pushCards(found[0], 2);
+                        if (!allowBricks && isBrick(c)) continue;
+                        pushCards(c, 3);
                     }
+                };
+                topUp(false);
+                if (mainPool.length < targetSize) topUp(true);
+
+                // 7. Extra Deck : cartes d'archétype déjà ajoutées, puis staples d'Extra
+                stepText.textContent = 'Assemblage de l’Extra Deck...';
+                for (const n of extraNames) {
+                    if (extraPool.length >= 15) break;
+                    const ec = await resolved(n);
+                    if (!ec) continue;
+                    if (strictLocks && locks.fusionOnly && !(ec.type || '').includes('Fusion')) continue;
+                    pushCards(ec, 1, 'extra');
                 }
 
-                // 7. Compléter l'Extra Deck depuis MasterDuelMeta
-                stepText.textContent = 'Assemblage de l’Extra Deck Master Duel Meta...';
-                const extraQueries = (!strictLocks || !locks.fusionOnly)
-                    ? ['S:P Little Knight', 'I:P Masquerena', 'Apollousa, Bow of the Goddess', 'Accesscode Talker', 'Knightmare Unicorn', 'Baronne de Fleur', 'Divine Arsenal AA-ZEUS - Sky Thunder', 'Number 41: Bagooska the Terribly Tired Tapir']
-                    : ['Garura, Wings of Resonant Life', 'Mudragon of the Swamp', 'Predaplant Dragostapelia', 'Starving Venom Fusion Dragon'];
-
-                for (const exQ of extraQueries) {
-                    if (extraPool.length >= 15) break;
-                    const found = await searchMasterDuelMeta({ keyword: exQ, limit: 2 });
-                    if (found.length > 0) {
-                        const ec = found[0];
-                        if (strictLocks && locks.fusionOnly && !(ec.type || '').includes('Fusion')) continue;
-                        pushCards(ec, 1, 'extra');
-                    }
+                if (mainPool.length < targetSize) {
+                    showToast(`Seulement ${mainPool.length}/${targetSize} cartes trouvées (API peu réactive ?). Réessayez.`, 'warning');
                 }
 
                 lastGeneratedProposal = {
