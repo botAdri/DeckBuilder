@@ -367,6 +367,9 @@
                     <span class="flex items-center gap-1 text-pink-400">
                         <span class="w-2 h-2 rounded-full bg-pink-400"></span> <span id="mini-traps">0</span>
                     </span>
+                    <span id="deck-legality-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px]">
+                        ✓ Règle 3x & Banlist OK
+                    </span>
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -802,6 +805,25 @@
                                     </div>
                                 </label>
                             </div>
+
+                            <!-- Nouveaux réglages fins : Briques & Respect des Xenolocks -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <label class="flex items-start gap-2 bg-md-panel/70 border border-md-border rounded-lg p-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="gen-strict-locks" checked class="mt-0.5 accent-emerald-400 rounded">
+                                    <div class="text-xs">
+                                        <span class="font-semibold text-emerald-300 block">Respecter les Verrouillages (Locks)</span>
+                                        <span class="text-[10px] text-slate-400">Filtre l'Extra Deck si la carte verrouille en Fusion, Cyberse, Ténèbres...</span>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-start gap-2 bg-md-panel/70 border border-md-border rounded-lg p-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="gen-optimize-ratios" checked class="mt-0.5 accent-amber-400 rounded">
+                                    <div class="text-xs">
+                                        <span class="font-semibold text-amber-300 block">Optimisation Anti-Briques</span>
+                                        <span class="text-[10px] text-slate-400">Limite les monstres haut niveau / sans auto-invocation à 1-2x</span>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
 
                         <!-- Bouton Lancer l'analyse -->
@@ -1195,11 +1217,14 @@
         }
 
         /**
-         * Compte combien d'exemplaires d'une carte (même nom) sont déjà dans le deck complet
+         * Compte combien d'exemplaires d'une carte (même nom ou même ID) sont déjà dans le deck complet
          */
-        function countCardInDeck(cardName) {
+        function countCardInDeck(cardOrName) {
             const all = [...currentDeck.main, ...currentDeck.extra, ...currentDeck.side];
-            return all.filter(c => c.name === cardName).length;
+            if (typeof cardOrName === 'string') {
+                return all.filter(c => c.name === cardOrName).length;
+            }
+            return all.filter(c => c.id === cardOrName.id || c.name === cardOrName.name).length;
         }
 
         // =========================================================================
@@ -1238,7 +1263,7 @@
             pageCards.forEach(card => {
                 const rarity = estimateMasterDuelRarity(card);
                 const limit = getMasterDuelLimit(card);
-                const inDeckCount = countCardInDeck(card.name);
+                const inDeckCount = countCardInDeck(card);
                 const imgUrl = card.card_images?.[0]?.image_url_small || card.card_images?.[0]?.image_url;
 
                 const el = document.createElement('div');
@@ -1386,9 +1411,9 @@
                 return;
             }
 
-            const currentCopies = countCardInDeck(card.name);
+            const currentCopies = countCardInDeck(card);
             if (currentCopies >= limit) {
-                showToast(`Limite atteinte (${limit} max) pour "${card.name}".`, 'warning');
+                showToast(`Règle Master Duel : maximum ${limit} exemplaire(s) autorisé(s) pour "${card.name}".`, 'warning');
                 return;
             }
 
@@ -1490,6 +1515,30 @@
             document.getElementById('mini-monsters').textContent = monsters;
             document.getElementById('mini-spells').textContent = spells;
             document.getElementById('mini-traps').textContent = traps;
+
+            // Vérification globale de la règle des 3 exemplaires et de la Banlist
+            const legalityBadge = document.getElementById('deck-legality-badge');
+            if (legalityBadge) {
+                const allCards = [...currentDeck.main, ...currentDeck.extra, ...currentDeck.side];
+                const counts = {};
+                let violation = null;
+                for (const c of allCards) {
+                    const key = c.id || c.name;
+                    counts[key] = (counts[key] || 0) + 1;
+                    const maxAllowed = Math.min(3, getMasterDuelLimit(c));
+                    if (counts[key] > maxAllowed) {
+                        violation = `${c.name} (${counts[key]}/${maxAllowed})`;
+                        break;
+                    }
+                }
+                if (violation) {
+                    legalityBadge.textContent = `⚠ Limite dépassée : ${violation}`;
+                    legalityBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 text-[10px]';
+                } else {
+                    legalityBadge.textContent = '✓ Règle 3x & Banlist OK';
+                    legalityBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px]';
+                }
+            }
 
             updateDeckStats();
         }
@@ -1831,35 +1880,35 @@
 
                 const idNum = parseInt(line, 10);
                 if (!isNaN(idNum)) {
-                    if (section === 'main') mainIds.push(idNum);
-                    else if (section === 'extra') extraIds.push(idNum);
-                    else if (section === 'side') sideIds.push(idNum);
-                }
-            }
+                currentDeck.main = [];
+                currentDeck.extra = [];
+                currentDeck.side = [];
+                const importCounts = {};
+                let skippedCopies = 0;
 
-            const allUniqueIds = [...new Set([...mainIds, ...extraIds, ...sideIds])];
-            if (allUniqueIds.length === 0) {
-                showToast("Aucun ID de carte valide détecté dans le .YDK.", 'warning');
-                return;
-            }
+                const pushWithLimit = (id, targetZone) => {
+                    const card = mapById.get(id);
+                    if (!card) return;
+                    const maxAllowed = Math.min(3, getMasterDuelLimit(card));
+                    const key = card.id || card.name;
+                    const current = importCounts[key] || 0;
+                    if (current >= maxAllowed) {
+                        skippedCopies++;
+                        return;
+                    }
+                    importCounts[key] = current + 1;
+                    currentDeck[targetZone].push({ ...card });
+                };
 
-            showToast("Chargement des cartes depuis le .YDK...", 'info');
-            try {
-                const fetched = await cachedApiFetch({ id: allUniqueIds.join(',') }, true);
-                const mapById = new Map();
-                fetched.forEach(c => {
-                    mapById.set(c.id, c);
-                    (c.card_images || []).forEach(img => mapById.set(img.id, c));
-                });
-
-                currentDeck.main = mainIds.map(id => mapById.get(id)).filter(Boolean);
-                currentDeck.extra = extraIds.map(id => mapById.get(id)).filter(Boolean);
-                currentDeck.side = sideIds.map(id => mapById.get(id)).filter(Boolean);
+                mainIds.forEach(id => pushWithLimit(id, 'main'));
+                extraIds.forEach(id => pushWithLimit(id, 'extra'));
+                sideIds.forEach(id => pushWithLimit(id, 'side'));
 
                 renderDeck();
                 renderCatalog();
                 closeModal('modal-importexport');
-                showToast(`Deck importé (${currentDeck.main.length} Main / ${currentDeck.extra.length} Extra) !`, 'success');
+                const extraInfo = skippedCopies > 0 ? ` (${skippedCopies} doublon(s) > limite retiré(s))` : '';
+                showToast(`Deck importé (${currentDeck.main.length} Main / ${currentDeck.extra.length} Extra)${extraInfo} !`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast("Erreur lors de l'importation des cartes .YDK.", 'error');
@@ -1965,7 +2014,7 @@
         }
 
         /**
-         * MOTEUR PRINCIPAL D'ANALYSE DE SYNERGIES ET CONSTRUCTION DE DECK
+         * MOTEUR PRINCIPAL D'ANALYSE DE SYNERGIES ET CONSTRUCTION DE DECK (VERSION AFFINÉE)
          */
         async function runDeckGeneration() {
             if (!selectedPivotCard) {
@@ -1977,6 +2026,8 @@
             const targetSize = parseInt(document.getElementById('gen-target-size').value, 10) || 40;
             const includeStaples = document.getElementById('gen-include-staples').checked;
             const includeEngines = document.getElementById('gen-include-engines').checked;
+            const strictLocks = document.getElementById('gen-strict-locks')?.checked ?? true;
+            const optimizeRatios = document.getElementById('gen-optimize-ratios')?.checked ?? true;
 
             const loader = document.getElementById('gen-loader');
             const stepText = document.getElementById('gen-loader-step');
@@ -1988,8 +2039,8 @@
             footerActions.classList.add('hidden');
 
             try {
-                // Récupérer aussi la version anglaise de la carte pivot pour parser les mots-clés exacts si besoin
-                stepText.textContent = "1/4 • Analyse sémantique des effets et de l'archétype...";
+                // Récupérer la version anglaise de la carte pivot pour une analyse précise des effets & matériaux
+                stepText.textContent = "1/5 • Diagnostic du rôle de la carte pivot & détection des restrictions...";
                 const enPivotList = await cachedApiFetch({ id: selectedPivotCard.id }, false);
                 const enPivot = enPivotList[0] || selectedPivotCard;
 
@@ -1999,14 +2050,69 @@
                 const addedCounts = {};
                 const synergyNotes = [];
 
-                // Helper sécurisé d'ajout avec respect strict Banlist Master Duel & limites
+                // -----------------------------------------------------------------
+                // ANALYSE APPROFONDIE DE LA CARTE PIVOT (RÔLE, BRIQUE, EXTRA, LOCKS)
+                // -----------------------------------------------------------------
+                const classifyPivot = (card) => {
+                    const t = (card.type || '').toLowerCase();
+                    const d = (card.desc || '').toLowerCase();
+                    const lvl = card.level || 0;
+                    const isExtra = isExtraDeckCard(card);
+                    const isNormal = t.includes('normal monster');
+                    const isRitual = t.includes('ritual monster');
+                    const canSelfSummon = d.includes('special summon this card') || d.includes('you can special summon');
+                    const isStarter = d.includes('add 1') || d.includes('special summon 1') || d.includes('from your deck');
+
+                    // Détection des verrouillages d'invocation (Xenolocks)
+                    const locks = {
+                        fusionOnly: d.includes('cannot special summon monsters from the extra deck, except fusion'),
+                        synchroOnly: d.includes('cannot special summon monsters from the extra deck, except synchro'),
+                        xyzOnly: d.includes('cannot special summon monsters from the extra deck, except xyz'),
+                        linkOnly: d.includes('cannot special summon monsters from the extra deck, except link'),
+                        raceLock: null,
+                        attrLock: null
+                    };
+
+                    const races = ['cyberse', 'dragon', 'fiend', 'zombie', 'spellcaster', 'warrior', 'machine', 'plant', 'insect', 'psychic'];
+                    for (const r of races) {
+                        if (d.includes(`except ${r} monsters`)) locks.raceLock = r;
+                    }
+                    const attrs = ['dark', 'light', 'fire', 'water', 'earth', 'wind'];
+                    for (const a of attrs) {
+                        if (d.includes(`except ${a} monsters`)) locks.attrLock = a.toUpperCase();
+                    }
+
+                    // Calcul du ratio optimal de la carte pivot elle-même
+                    let optimalCopies = 3;
+                    let roleLabel = 'Starter / Moteur Principal';
+
+                    if (isExtra) {
+                        optimalCopies = (card.linkval >= 3 || lvl >= 9) ? 2 : 3;
+                        roleLabel = 'Boss / Cible Extra Deck';
+                    } else if (isNormal && lvl >= 5) {
+                        // Ex: Dragon Blanc aux Yeux Bleus, Magicien Sombre -> souvent joué à 2x (3x uniquement en Pur)
+                        optimalCopies = (style === 'pure') ? 3 : 2;
+                        roleLabel = 'Monstre Normal Clé (Risque de brique en main)';
+                    } else if (isRitual) {
+                        optimalCopies = 2;
+                        roleLabel = 'Monstre Rituel Pivot';
+                    } else if (!isExtra && lvl >= 7 && !canSelfSummon && !isStarter) {
+                        optimalCopies = optimizeRatios ? 1 : 2;
+                        roleLabel = 'Cible Haut Niveau (Garnison / Extender)';
+                    }
+
+                    return { isExtra, isNormal, isRitual, isStarter, canSelfSummon, locks, optimalCopies, roleLabel };
+                // Helper sécurisé d'ajout avec respect strict Banlist Master Duel & règle des 3 exemplaires max
                 const tryAddCard = (card, desiredCopies, forceZone = null) => {
                     if (!card || !card.id) return 0;
-                    const limit = getMasterDuelLimit(card);
+                    const limit = Math.min(3, getMasterDuelLimit(card));
                     if (limit === 0) return 0; // Interdite en Master Duel
 
-                    const current = addedCounts[card.name] || 0;
-                    const allowed = Math.min(desiredCopies, limit - current);
+                    const cardKey = String(card.id);
+                    const nameKey = (card.name || '').toLowerCase().trim();
+                    const current = Math.max(addedCounts[cardKey] || 0, addedCounts[nameKey] || 0);
+                    const cappedDesired = Math.min(3, Math.max(0, desiredCopies));
+                    const allowed = Math.min(cappedDesired, limit - current);
                     if (allowed <= 0) return 0;
 
                     let added = 0;
@@ -2021,41 +2127,44 @@
                             if (mainPool.length >= targetSize) break;
                             mainPool.push({ ...card });
                         }
-                        addedCounts[card.name] = (addedCounts[card.name] || 0) + 1;
+                        addedCounts[cardKey] = (addedCounts[cardKey] || 0) + 1;
+                        addedCounts[nameKey] = (addedCounts[nameKey] || 0) + 1;
                         added++;
                     }
                     return added;
                 };
 
                 // -----------------------------------------------------------------
-                // ÉTAPE A : CARTE PIVOT (x3 ou max autorisé)
+                // ÉTAPE A : PLACEMENT INTELLIGENT DE LA CARTE PIVOT
                 // -----------------------------------------------------------------
-                const pivotAdded = tryAddCard(selectedPivotCard, 3);
+                const pivotAdded = tryAddCard(selectedPivotCard, pivotProfile.optimalCopies);
                 synergyNotes.push({
-                    title: `Carte Pivot (${pivotAdded}x)`,
-                    badge: selectedPivotCard.name,
+                    title: `Pivot : ${pivotProfile.roleLabel}`,
+                    badge: `${selectedPivotCard.name} (${pivotAdded}x)`,
                     color: 'gold',
-                    text: `Placée au maximum d'exemplaires autorisés en Master Duel pour garantir son accès dès le tour 1.`
+                    text: pivotProfile.isExtra
+                        ? `Carte d'Extra Deck détectée : l'algorithme va construire un Main Deck capable de réunir ses matériaux d'invocation.`
+                        : `Ratio calibré à ${pivotAdded}x selon son potentiel d'ouverture et son risque de brique en main de départ.`
                 });
 
                 // -----------------------------------------------------------------
-                // ÉTAPE B : EXTRACTION DES CARTES MENTIONNÉES ENTRE GUILLEMETS ("...")
+                // ÉTAPE B : EXTRACTION DES CARTES & MATÉRIAUX CITÉS ("...")
                 // -----------------------------------------------------------------
-                stepText.textContent = "2/4 • Détection des combos directs & mentions d'effets...";
+                stepText.textContent = "2/5 • Extraction des matériaux et cartes mentionnées dans l'effet...";
                 const descToParse = `${enPivot.desc || ''} ${selectedPivotCard.desc || ''}`;
                 const quotedMatches = [...descToParse.matchAll(/"([^"]{3,45})"/g)].map(m => m[1]);
                 const uniqueQuotes = [...new Set(quotedMatches)].filter(q => q.toLowerCase() !== enPivot.name.toLowerCase());
 
                 const directSynergyCards = [];
-                for (const qName of uniqueQuotes.slice(0, 6)) {
-                    // Ignorer les tokens génériques
+                for (const qName of uniqueQuotes.slice(0, 8)) {
                     if (qName.toLowerCase().includes('token') || qName.toLowerCase().includes('jeton')) continue;
                     const found = await cachedApiFetch({ fname: qName }, true);
                     if (found.length > 0) {
-                        // Prendre la correspondance la plus exacte
                         const exact = found.find(c => c.name.toLowerCase() === qName.toLowerCase()) || found[0];
                         if (exact && exact.name !== selectedPivotCard.name) {
-                            const count = tryAddCard(exact, style === 'pure' ? 3 : 2);
+                            // Si la carte pivot est un Extra Deck, ses matériaux cités sont cruciaux (x2 ou x3)
+                            const copies = pivotProfile.isExtra ? 3 : (style === 'pure' ? 3 : 2);
+                            const count = tryAddCard(exact, copies);
                             if (count > 0) directSynergyCards.push(`${exact.name} (${count}x)`);
                         }
                     }
@@ -2063,75 +2172,124 @@
 
                 if (directSynergyCards.length > 0) {
                     synergyNotes.push({
-                        title: 'Combos Directs Mentionnés',
-                        badge: `${directSynergyCards.length} synergie(s)`,
+                        title: pivotProfile.isExtra ? 'Matériaux & Cibles d\'Invocation' : 'Combos Directs Mentionnés',
+                        badge: `${directSynergyCards.length} carte(s) liée(s)`,
                         color: 'cyan',
-                        text: `Cartes directement citées dans le texte d'effet : ${directSynergyCards.join(', ')}.`
+                        text: `Cartes directement requises ou mentionnées par "${selectedPivotCard.name}" : ${directSynergyCards.join(', ')}.`
                     });
                 }
 
                 // -----------------------------------------------------------------
-                // ÉTAPE C : ARCHÉTYPE COMPLET (STARTERS, EXTENDERS, BOSS, MAGIES/PIÈGES)
+                // ÉTAPE C : ARCHÉTYPE COMPLET (SCORING PAR RÔLE : STARTER / EXTENDER / BRIQUE)
                 // -----------------------------------------------------------------
+                stepText.textContent = "3/5 • Équilibrage de l'archétype (Tuteurs, Extenders, Boss)...";
                 let archetypeCards = [];
                 if (enPivot.archetype) {
                     archetypeCards = await cachedApiFetch({ archetype: enPivot.archetype }, true);
                 }
 
+                // Accumulateur des locks détectés dans tout l'archétype
+                const activeLocks = { ...pivotProfile.locks };
+
                 if (archetypeCards.length > 0) {
-                    // Scorer chaque carte de l'archétype selon son utilité (Recherche, Invocation Spéciale, Boss)
-                    const scoreArchetypeCard = (c) => {
-                        let score = 0;
+                    const evaluateArchetypeCard = (c) => {
                         const d = (c.desc || '').toLowerCase();
                         const t = (c.type || '').toLowerCase();
+                        const lvl = c.level || 0;
+                        const isEx = isExtraDeckCard(c);
 
-                        // Starters & Tuteurs (ajoute depuis le deck / invoque depuis le deck)
-                        if (d.includes('add 1') || d.includes('ajoutez 1') || d.includes('from your deck') || d.includes('depuis votre deck')) score += 50;
-                        // Extenders (Invocation Spéciale depuis main/cimetière)
-                        if (d.includes('special summon') || d.includes('invoquez spécialement')) score += 30;
-                        // Magies de terrain / Continues / Jeu-Rapide
-                        if (t.includes('spell')) score += 25;
-                        // Monstres bas niveau (souvent starters)
-                        if (t.includes('monster') && !isExtraDeckCard(c) && (c.level || 4) <= 4) score += 20;
-                        // Négations / Interruptions
-                        if (d.includes('negate') || d.includes('annulez') || d.includes('destroy') || d.includes('détruisez')) score += 15;
-                        // Limiter les pièges lents sauf en mode Pur
-                        if (t.includes('trap') && style !== 'pure') score -= 15;
+                        // Détecter si les cartes clés de l'archétype posent un lock (ex: Branded Fusion -> Fusion only)
+                        if (d.includes('cannot special summon monsters from the extra deck, except fusion')) activeLocks.fusionOnly = true;
+                        if (d.includes('cannot special summon monsters from the extra deck, except synchro')) activeLocks.synchroOnly = true;
+                        if (d.includes('cannot special summon monsters from the extra deck, except xyz')) activeLocks.xyzOnly = true;
+                        if (d.includes('cannot special summon monsters from the extra deck, except link')) activeLocks.linkOnly = true;
 
-                        return score;
+                        let score = 0;
+                        let role = 'support';
+
+                        // 1. Tuteurs / Starters (ajoute depuis le deck ou invoque depuis le deck)
+                        if (d.includes('add 1') || d.includes('ajoutez 1') || d.includes('from your deck') || d.includes('depuis votre deck')) {
+                            score += 65;
+                            role = 'starter';
+                        }
+                        // 2. Extenders (Invocation Spéciale depuis main/cimetière)
+                        if (d.includes('special summon') || d.includes('invoquez spécialement')) {
+                            score += 35;
+                            if (role === 'support') role = 'extender';
+                        }
+                        // 3. Magies de terrain / Continues / Fusion / Rituel
+                        if (t.includes('spell')) {
+                            score += 30;
+                            if (d.includes('fusion summon') || d.includes('ritual summon')) score += 25;
+                        }
+                        // 4. Monstres Normal / Haut niveau sans auto-invocation = Briques potentielles
+                        if (!isEx && (t.includes('normal monster') || (lvl >= 7 && !d.includes('special summon')))) {
+                            score -= 20;
+                            role = 'brick';
+                        }
+                        // 5. Monstres bas niveau jouables
+                        if (!isEx && t.includes('monster') && lvl > 0 && lvl <= 4) {
+                            score += 20;
+                        }
+                        // 6. Interruptions / Boss
+                        if (d.includes('negate') || d.includes('annulez') || d.includes('banish') || d.includes('bannissez')) {
+                            score += 20;
+                        }
+                        // 7. Pièges (souvent 1x sauf s'ils sont tutos ou archétype piège)
+                        if (t.includes('trap')) {
+                            score += (style === 'pure' ? 10 : -15);
+                            if (role === 'support') role = 'trap';
+                        }
+
+                        return { score, role };
                     };
 
-                    const sortedArch = [...archetypeCards]
+                    const evaluated = archetypeCards
                         .filter(c => c.id !== selectedPivotCard.id && getMasterDuelLimit(c) > 0)
-                        .sort((a, b) => scoreArchetypeCard(b) - scoreArchetypeCard(a));
+                        .map(c => ({ card: c, ...evaluateArchetypeCard(c) }))
+                        .sort((a, b) => b.score - a.score);
 
-                    const maxArchSlots = style === 'pure' ? Math.floor(targetSize * 0.68) : Math.floor(targetSize * 0.48);
+                    const maxArchSlots = style === 'pure' ? Math.floor(targetSize * 0.65) : Math.floor(targetSize * 0.45);
                     let archMainAdded = 0;
                     let archExtraAdded = 0;
 
-                    for (const c of sortedArch) {
+                    for (const item of evaluated) {
+                        const c = item.card;
                         if (isExtraDeckCard(c)) {
-                            const copies = (c.atk >= 2800 || (c.linkval || 0) >= 3) ? 2 : 2;
+                            if (archExtraAdded >= 10) continue; // Garder de la place pour les génériques
+                            const copies = item.score >= 30 ? 2 : 1;
                             archExtraAdded += tryAddCard(c, copies);
                         } else if (archMainAdded < maxArchSlots) {
-                            const sc = scoreArchetypeCard(c);
-                            const copies = sc >= 45 ? 3 : (sc >= 20 ? 2 : (style === 'pure' ? 2 : 1));
+                            if (item.score < 0 && style !== 'pure') continue;
+
+                            let copies = 1;
+                            if (item.role === 'starter') copies = 3;
+                            else if (item.role === 'extender' || item.score >= 45) copies = 2;
+                            else if (item.role === 'brick') copies = optimizeRatios ? 1 : 2;
+                            else copies = (style === 'pure' && item.score >= 20) ? 2 : 1;
+
                             archMainAdded += tryAddCard(c, copies);
                         }
                     }
+
+                    const lockDescriptions = [];
+                    if (activeLocks.fusionOnly) lockDescriptions.push('Verrouillage Fusion détecté');
+                    if (activeLocks.synchroOnly) lockDescriptions.push('Verrouillage Synchro détecté');
+                    if (activeLocks.xyzOnly) lockDescriptions.push('Verrouillage Xyz détecté');
+                    if (activeLocks.linkOnly) lockDescriptions.push('Verrouillage Lien détecté');
 
                     synergyNotes.push({
                         title: `Cœur d'Archétype [${enPivot.archetype}]`,
                         badge: `${archMainAdded} Main / ${archExtraAdded} Extra`,
                         color: 'emerald',
-                        text: `Sélection prioritaire des tuteurs (recherche depuis le Deck), extenders et monstres Boss de l'archétype ${enPivot.archetype}.`
+                        text: `Starters placés en 3x, extenders en 2x et cibles/pièges calibrés à 1x pour éviter les mains mortes.${lockDescriptions.length ? ' (' + lockDescriptions.join(', ') + ')' : ''}`
                     });
                 }
 
                 // -----------------------------------------------------------------
                 // ÉTAPE D : PACKAGE STAPLES MASTER DUEL & GOING FIRST / SECOND
                 // -----------------------------------------------------------------
-                stepText.textContent = "3/4 • Intégration des moteurs génériques & Staples Master Duel...";
+                stepText.textContent = "4/5 • Intégration des Staples & Moteurs génériques adaptés...";
                 
                 if (includeStaples) {
                     const stapleList = [
@@ -2171,12 +2329,12 @@
                         color: 'cyan',
                         text: style === 'going-second'
                             ? 'Orientation Going Second : Board Breakers (Orage Foudroyant, Gouttelette, À Forces Égales) + Handtraps.'
-                            : 'Base méta incontournable : Maxx "C", Floraison de Cendres, Appelé par la Tombe et Inifini Éphémère.'
+                            : 'Base méta incontournable : Maxx "C", Floraison de Cendres, Appelé par la Tombe et Infini Éphémère.'
                     });
                 }
 
                 // -----------------------------------------------------------------
-                // ÉTAPE E : MOTEURS GÉNÉRIQUES SELON TYPE / ATTRIBUT / NIVEAU / EFFET
+                // ÉTAPE E : MOTEURS GÉNÉRIQUES SELON PROFIL DU DECK CONSTRUIT
                 // -----------------------------------------------------------------
                 const engineCardsToFetch = [];
                 const engineReasons = [];
@@ -2186,9 +2344,22 @@
                 const pLevel = enPivot.level || 0;
                 const pDesc = descToParse.toLowerCase();
 
+                // Analyser aussi la composition actuelle du Main Deck pour détecter les synergies émergentes
+                const mainMonsters = mainPool.filter(c => (c.type || '').toLowerCase().includes('monster'));
+                const countLvl1 = mainMonsters.filter(c => c.level === 1).length;
+                const countLvl8 = mainMonsters.filter(c => c.level === 8).length;
+                const countNormal = mainMonsters.filter(c => (c.type || '').toLowerCase().includes('normal')).length;
+                const countLightDark = mainMonsters.filter(c => c.attribute === 'LIGHT' || c.attribute === 'DARK').length;
+
                 if (includeEngines) {
+                    // Synergies Monstres Normaux (ex: Yeux Bleus, Magicien Sombre)
+                    if (pivotProfile.isNormal || countNormal >= 2) {
+                        engineCardsToFetch.push('Unexpected Dai', 'Piercing the Darkness', 'Magicians\' Souls');
+                        engineReasons.push('Support Monstre Normal (Dai Imprévu / Percer les Ténèbres)');
+                    }
+
                     // Synergies d'Attribut (LUMIÈRE / TÉNÈBRES -> Bystial & Allure)
-                    if (pAttr === 'LIGHT' || pAttr === 'DARK') {
+                    if (pAttr === 'LIGHT' || pAttr === 'DARK' || countLightDark >= 6) {
                         engineCardsToFetch.push('Bystial Magnamhut', 'Bystial Druiswurm', 'Bystial Saronir');
                         engineReasons.push('Moteur Bystial (synergie LUMIÈRE/TÉNÈBRES)');
                     }
@@ -2199,13 +2370,13 @@
 
                     // Synergies de Type (Race)
                     if (pRace === 'dragon') {
-                        engineCardsToFetch.push('Dragon Ravine', 'Dragon Shrine', 'Starliege Seyfert');
-                        engineReasons.push('Support Dragon (Ravin / Sanctuaire)');
+                        engineCardsToFetch.push('Dragon Ravine', 'Dragon Shrine', 'Starliege Seyfert', 'The Melody of Awakening Dragon');
+                        engineReasons.push('Support Dragon (Ravin / Sanctuaire / Mélodie)');
                     } else if (pRace === 'spellcaster') {
                         engineCardsToFetch.push("Magicians' Souls", 'Illusion of Chaos', 'Preparation of Rites');
                         engineReasons.push('Moteur Âmes des Magiciens');
                     } else if (pRace === 'cyberse') {
-                        engineCardsToFetch.push('Cynet Mining', 'Parallel eXceed', 'Circular');
+                        engineCardsToFetch.push('Cynet Mining', 'Parallel eXceed');
                         engineReasons.push('Minage Cynet (tuteur Cyberse)');
                     } else if (pRace === 'warrior' && pLevel <= 4) {
                         engineCardsToFetch.push('Reinforcement of the Army');
@@ -2221,8 +2392,8 @@
                         engineReasons.push('Engine Zombie (Uni-Zombie)');
                     }
 
-                    // Synergies de Niveau
-                    if (pLevel === 1) {
+                    // Synergies de Niveau (Pivot ou majorité du deck)
+                    if (pLevel === 1 || countLvl1 >= 4) {
                         engineCardsToFetch.push('One for One', 'Where Arf Thou?');
                         if (pAttr === 'FIRE') {
                             engineCardsToFetch.push('Diabellstar the Black Witch', 'WANTED: Seeker of Sinful Spoils', 'Original Sinful Spoils - Snake-Eye');
@@ -2230,22 +2401,23 @@
                         } else {
                             engineReasons.push('Un pour Un (Invocation Niv.1)');
                         }
-                    } else if (pLevel === 8) {
+                    }
+                    if (pLevel === 8 || countLvl8 >= 4) {
                         engineCardsToFetch.push("Imsety, Glory of Horus", "King's Sarcophagus", "Trade-In");
                         engineReasons.push('Moteur Horus & Transaction (Niveau 8)');
                     }
 
-                    // Synergies de Mécanique (Fusion / Rituel)
-                    if (pDesc.includes('fusion')) {
-                        engineCardsToFetch.push('Super Polymerization', 'Polymerization', 'Fusion Deployment');
-                        engineReasons.push('Support Fusion (Super Poly / Déploiement)');
+                    // Synergies de Mécanique (Fusion / Rituel / Synchro)
+                    if (pDesc.includes('fusion') || activeLocks.fusionOnly) {
+                        engineCardsToFetch.push('Super Polymerization', 'Polymerization', 'Fusion Deployment', 'Keeper of Dragon Magic');
+                        engineReasons.push('Support Fusion (Super Poly / Déploiement de Fusion)');
                     }
-                    if (pDesc.includes('ritual')) {
+                    if (pDesc.includes('ritual') || pivotProfile.isRitual) {
                         engineCardsToFetch.push('Pre-Preparation of Rites', 'Preparation of Rites', 'Diviner of the Herald');
                         engineReasons.push('Support Rituel (Préparation des Rites)');
                     }
 
-                    // Cartes de consistance universelles pour atteindre la taille cible
+                    // Cartes de consistance universelles
                     engineCardsToFetch.push('Pot of Prosperity', 'Triple Tactics Thrust', 'Foolish Burial', 'Effect Veiler', 'Nibiru, the Primal Being');
 
                     const uniqueEngineNames = [...new Set(engineCardsToFetch)];
@@ -2266,13 +2438,13 @@
                             badge: `${enginesAdded} cartes`,
                             color: 'gold',
                             text: engineReasons.length > 0
-                                ? `Sélectionnés selon le profil de la carte : ${engineReasons.join(' • ')}.`
+                                ? `Sélectionnés selon le profil du deck : ${engineReasons.join(' • ')}.`
                                 : 'Cartes de stabilité génériques (Pot de la Prospérité, Sacrifice Inutile, Handtraps complémentaires).'
                         });
                     }
                 }
 
-                // Compléter jusqu'à targetSize si encore légèrement en dessous (ex: archétype restreint)
+                // Compléter jusqu'à targetSize si encore en dessous
                 if (mainPool.length < targetSize) {
                     const fillerNames = [
                         'Effect Veiler', 'Nibiru, the Primal Being', 'Droll & Lock Bird',
@@ -2287,53 +2459,102 @@
                 }
 
                 // -----------------------------------------------------------------
-                // ÉTAPE F : COMPLÉTION INTELLIGENTE DE L'EXTRA DECK (15 CARTES)
+                // ÉTAPE F : ASSEMBLAGE COHÉRENT DE L'EXTRA DECK (LEVELS, TUNERS, LOCKS)
                 // -----------------------------------------------------------------
-                stepText.textContent = "4/4 • Assemblage de l'Extra Deck & Génération des combos...";
+                stepText.textContent = "5/5 • Sélection de l'Extra Deck selon les niveaux, syntoniseurs et locks...";
                 if (extraPool.length < 15) {
-                    const genericExtraNames = [
-                        'S:P Little Knight',
-                        'I:P Masquerena',
-                        'Apollousa, Bow of the Goddess',
-                        'Accesscode Talker',
-                        'Knightmare Unicorn',
-                        'Knightmare Phoenix',
-                        'Divine Arsenal AA-ZEUS - Sky Thunder',
-                        'Super Starslayer TY-PHON - Sky Crisis',
-                        'Number 41: Bagooska the Terribly Tired Tapir',
-                        'Baronne de Fleur',
-                        'Chaos Angel',
-                        'Garura, Wings of Resonant Life',
-                        'Mudragon of the Swamp',
-                        'Salamangreat Almiraj',
-                        'Linkuriboh',
-                        'Relinquished Anima',
-                        'Dharc the Dark Charmer, Gloomy',
-                        'Hiita the Fire Charmer, Ablaze',
-                        'Lyna the Light Charmer, Lustrous'
+                    const finalMonsters = mainPool.filter(c => (c.type || '').toLowerCase().includes('monster'));
+                    const hasTuners = finalMonsters.some(c => (c.type || '').toLowerCase().includes('tuner'));
+                    const levelCounts = {};
+                    finalMonsters.forEach(m => {
+                        if (m.level) levelCounts[m.level] = (levelCounts[m.level] || 0) + 1;
+                    });
+                    const hasSuperPoly = mainPool.some(c => c.name.toLowerCase().includes('super polymerization'));
+
+                    const candidateExtraNames = [
+                        // Liens génériques
+                        'S:P Little Knight', 'I:P Masquerena', 'Apollousa, Bow of the Goddess',
+                        'Accesscode Talker', 'Knightmare Unicorn', 'Knightmare Phoenix',
+                        'Salamangreat Almiraj', 'Linkuriboh', 'Relinquished Anima',
+                        'Dharc the Dark Charmer, Gloomy', 'Hiita the Fire Charmer, Ablaze', 'Lyna the Light Charmer, Lustrous',
+                        'Cross-Sheep', 'Predaplant Verte Anaconda',
+                        // Xyz par Rangs
+                        'Divine Arsenal AA-ZEUS - Sky Thunder', 'Super Starslayer TY-PHON - Sky Crisis',
+                        'Number 41: Bagooska the Terribly Tired Tapir', 'Abyss Dweller', 'Time Thief Redoer',
+                        'Beatrice, Lady of the Eternal', 'Number 38: Hope Harbinger Dragon Titanic Galaxy',
+                        'Dingirsu, the Orcust of the Evening Star', 'Number 97: Draglubion', 'Number 100: Numeron Dragon',
+                        'Lyrilusc - Assembled Nightingale',
+                        // Synchros
+                        'Baronne de Fleur', 'Chaos Angel', 'Borreload Savage Dragon', 'Psy-Framelord Omega',
+                        'Herald of the Arc Light', 'Accel Synchro Stardust Dragon',
+                        // Fusions (Super Poly & génériques)
+                        'Garura, Wings of Resonant Life', 'Mudragon of the Swamp',
+                        'Starving Venom Fusion Dragon', 'Predaplant Dragostapelia', 'Guardian Chimera'
                     ];
 
-                    const fetchedExtra = await cachedApiFetch({ name: genericExtraNames.join('|') }, true);
-                    
-                    // Prioriser les monstres Extra Deck pertinents selon le deck
-                    const prioritizedExtra = fetchedExtra.sort((a, b) => {
-                        let sa = 0, sb = 0;
-                        if (a.name.includes('Little Knight') || a.name.includes('Masquerena')) sa += 40;
-                        if (b.name.includes('Little Knight') || b.name.includes('Masquerena')) sb += 40;
-                        if (pLevel === 1 && (a.name.includes('Almiraj') || a.name.includes('Linkuriboh') || a.name.includes('Anima'))) sa += 50;
-                        if (pLevel === 1 && (b.name.includes('Almiraj') || b.name.includes('Linkuriboh') || b.name.includes('Anima'))) sb += 50;
-                        if (pAttr === 'DARK' && a.name.includes('Dharc')) sa += 35;
-                        if (pAttr === 'DARK' && b.name.includes('Dharc')) sb += 35;
-                        if (pAttr === 'FIRE' && a.name.includes('Hiita')) sa += 35;
-                        if (pAttr === 'FIRE' && b.name.includes('Hiita')) sb += 35;
-                        if (pAttr === 'LIGHT' && a.name.includes('Lyna')) sa += 35;
-                        if (pAttr === 'LIGHT' && b.name.includes('Lyna')) sb += 35;
-                        return sb - sa;
+                    const fetchedExtra = await cachedApiFetch({ name: candidateExtraNames.join('|') }, true);
+
+                    // Filtrer selon les Xenolocks détectés si option activée
+                    const compatibleExtra = fetchedExtra.filter(ex => {
+                        if (!strictLocks) return true;
+                        const t = (ex.type || '').toLowerCase();
+                        if (activeLocks.fusionOnly && !t.includes('fusion')) return false;
+                        if (activeLocks.synchroOnly && !t.includes('synchro')) return false;
+                        if (activeLocks.xyzOnly && !t.includes('xyz')) return false;
+                        if (activeLocks.linkOnly && !t.includes('link')) return false;
+                        if (activeLocks.raceLock && (ex.race || '').toLowerCase() !== activeLocks.raceLock) return false;
+                        if (activeLocks.attrLock && (ex.attribute || '').toUpperCase() !== activeLocks.attrLock) return false;
+                        return true;
                     });
 
-                    for (const ex of prioritizedExtra) {
+                    // Scorer chaque carte de l'Extra Deck selon la réelle capacité du Main Deck à l'invoquer
+                    const scoreExtraCandidate = (ex) => {
+                        let s = 0;
+                        const n = ex.name || '';
+                        const t = (ex.type || '').toLowerCase();
+                        const lvl = ex.level || 0;
+
+                        // Liens universels
+                        if (n.includes('Little Knight') || n.includes('Masquerena')) s += 60;
+                        if (n.includes('Apollousa') || n.includes('Accesscode')) s += 40;
+                        if ((levelCounts[1] || 0) >= 2 && (n.includes('Almiraj') || n.includes('Linkuriboh') || n.includes('Anima'))) s += 65;
+
+                        // Charmers selon attribut dominant
+                        if (pAttr === 'DARK' && n.includes('Dharc')) s += 45;
+                        if (pAttr === 'FIRE' && n.includes('Hiita')) s += 45;
+                        if (pAttr === 'LIGHT' && n.includes('Lyna')) s += 45;
+
+                        // Xyz selon les niveaux présents dans le Main Deck !
+                        if (t.includes('xyz')) {
+                            if (n.includes('ZEUS') || n.includes('TY-PHON')) s += 35;
+                            else if ((levelCounts[lvl] || 0) >= 3) s += 70; // Ex: Rang 8 avec 3+ Niv.8, Rang 4 avec 3+ Niv.4
+                            else s -= 40; // Éviter un Xyz Rang 4 si le deck n'a aucun monstre Niv.4
+                        }
+
+                        // Synchros uniquement si le deck joue des Syntoniseurs (Tuners)
+                        if (t.includes('synchro')) {
+                            if (hasTuners) s += 55;
+                            else if (n.includes('Chaos Angel') && (pAttr === 'LIGHT' || pAttr === 'DARK')) s += 40;
+                            else s -= 60;
+                        }
+
+                        // Fusions si Super Poly ou mécanique Fusion présente
+                        if (t.includes('fusion')) {
+                            if (hasSuperPoly || pDesc.includes('fusion') || activeLocks.fusionOnly) s += 65;
+                            else s -= 30;
+                        }
+
+                        return s;
+                    };
+
+                    const sortedExtra = compatibleExtra
+                        .map(ex => ({ card: ex, score: scoreExtraCandidate(ex) }))
+                        .filter(item => item.score > 0 || strictLocks)
+                        .sort((a, b) => b.score - a.score);
+
+                    for (const item of sortedExtra) {
                         if (extraPool.length >= 15) break;
-                        tryAddCard(ex, 1);
+                        tryAddCard(item.card, 1);
                     }
                 }
 
