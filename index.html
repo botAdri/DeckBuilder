@@ -6,10 +6,10 @@
     <title>Master Duel Deck Builder - FR</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Rajdhani (style cyber/sci-fi Master Duel) -->
+    <!-- Police : Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -20,17 +20,17 @@
                 extend: {
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
-                        display: ['Rajdhani', 'sans-serif'],
-                        cyber: ['Orbitron', 'sans-serif'],
+                        display: ['Inter', 'sans-serif'],
+                        cyber: ['Inter', 'sans-serif'],
                     },
                     colors: {
                         md: {
-                            bg: '#070b14',
-                            panel: '#0d1424',
-                            card: '#131d3b',
-                            border: '#1e305e',
-                            cyan: '#00e5ff',
-                            gold: '#d4af37',
+                            bg: '#0a0a0d',
+                            panel: '#121216',
+                            card: '#1a1a20',
+                            border: '#26262e',
+                            cyan: '#8b8cf8',
+                            gold: '#f2b84b',
                             ur: '#ff8a00',
                             sr: '#ffd700',
                             r: '#38bdf8',
@@ -43,112 +43,71 @@
     </script>
 
     <style>
-        /* Custom Scrollbars style cyber-futuriste */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #060913;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1e305e;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #00f0ff;
-        }
+        /* Interface sobre : surfaces neutres, un seul accent, peu d'effets */
+        :root { color-scheme: dark; }
+        html, body { font-family: 'Inter', system-ui, sans-serif; }
+        body { background: #0a0a0d; }
 
-        /* Effets visuels Master Duel */
-        .md-glow-cyan {
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
-        }
-        .md-glow-gold {
-            box-shadow: 0 0 15px rgba(245, 184, 46, 0.2);
-        }
-        .card-hover {
-            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-3px) scale(1.03);
-            z-index: 20;
-            box-shadow: 0 8px 20px rgba(0, 240, 255, 0.35);
-        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2c2c35; border-radius: 8px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3d3d49; }
 
-        /* Badges de Rareté Master Duel */
-        .rarity-UR {
-            background: linear-gradient(135deg, #ff4d4d 0%, #ff9900 50%, #ffe600 100%);
-            color: #000;
-            text-shadow: 0 0 2px rgba(255,255,255,0.6);
-            box-shadow: 0 0 8px rgba(255, 153, 0, 0.8);
-        }
-        .rarity-SR {
-            background: linear-gradient(135deg, #f59e0b 0%, #fef08a 100%);
-            color: #000;
-            box-shadow: 0 0 6px rgba(250, 204, 21, 0.6);
-        }
-        .rarity-R {
-            background: linear-gradient(135deg, #0284c7 0%, #7dd3fc 100%);
-            color: #000;
-        }
-        .rarity-N {
-            background: linear-gradient(135deg, #475569 0%, #94a3b8 100%);
-            color: #fff;
-        }
+        /* Plus d'effets lumineux ni d'animation */
+        .md-glow-cyan, .md-glow-gold { box-shadow: none !important; }
+        .btn-ai-gen { animation: none !important; }
+        body .shadow-2xl, body .shadow-xl, body .shadow-lg, body .shadow-md { box-shadow: 0 8px 30px rgba(0,0,0,.35); }
 
-        /* Banlist Icons */
-        .ban-0 { background: #dc2626; color: white; border: 1px solid #fca5a5; }
-        .ban-1 { background: #ea580c; color: white; border: 1px solid #fdba74; }
-        .ban-2 { background: #eab308; color: black; border: 1px solid #fef08a; }
+        /* Arrondis et typographie plus doux */
+        body .rounded-lg { border-radius: 10px; }
+        body .rounded-xl { border-radius: 14px; }
+        body .rounded-2xl { border-radius: 18px; }
+        body .uppercase { text-transform: none; }
+        body .tracking-wider, body .tracking-wide { letter-spacing: 0; }
+        body .border-2 { border-width: 1px; }
+        input, select, textarea { transition: border-color .15s, box-shadow .15s; }
+        input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(139,140,248,.18); }
 
-        /* Background hex pattern subtle */
-        body {
-            background-color: #070b14;
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05) 0%, transparent 45%),
-                radial-gradient(circle at 85% 30%, rgba(212, 175, 55, 0.05) 0%, transparent 45%);
-        }
+        .card-hover { transition: transform .15s ease, box-shadow .15s ease; }
+        .card-hover:hover { transform: translateY(-2px); z-index: 20; box-shadow: 0 10px 24px rgba(0,0,0,.5); }
 
-        /* Animation pulse bouton générateur */
-        @keyframes borderGlow {
-            0%, 100% { box-shadow: 0 0 10px rgba(0, 229, 255, 0.35), inset 0 0 6px rgba(212, 175, 55, 0.2); }
-            50% { box-shadow: 0 0 20px rgba(212, 175, 55, 0.55), inset 0 0 10px rgba(0, 229, 255, 0.35); }
-        }
-        .btn-ai-gen {
-            animation: borderGlow 3s infinite ease-in-out;
-        }
+        /* Badges de rareté Master Duel (unis) */
+        .rarity-UR { background: #f59e0b; color: #1a1200; }
+        .rarity-SR { background: #fde047; color: #1a1600; }
+        .rarity-R  { background: #7dd3fc; color: #04202e; }
+        .rarity-N  { background: #3f3f4a; color: #e4e4ea; }
+
+        /* Banlist */
+        .ban-0 { background: #dc2626; color: #fff; border: 1px solid #fca5a5; }
+        .ban-1 { background: #ea580c; color: #fff; border: 1px solid #fdba74; }
+        .ban-2 { background: #eab308; color: #000; border: 1px solid #fef08a; }
+
+        /* Boutons */
+        .btn-primary { background: #8b8cf8; color: #0a0a0d; font-weight: 600; }
+        .btn-primary:hover { background: #a1a2fa; }
+        .btn-ghost { color: #c4c4cf; border: 1px solid #26262e; background: transparent; }
+        .btn-ghost:hover { background: #1a1a20; color: #fff; }
     </style>
 </head>
 <body class="text-slate-100 font-sans antialiased min-h-screen flex flex-col lg:h-screen lg:overflow-hidden selection:bg-md-cyan selection:text-md-bg">
 
     <!-- NAVBAR / HEADER -->
-    <header class="bg-md-panel/95 border-b border-md-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-30 backdrop-blur-md">
-        <!-- Logo & Titre -->
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-md-cyan to-blue-600 flex items-center justify-center shadow-lg shadow-md-cyan/20">
-                <i data-lucide="layers" class="w-5 h-5 text-md-bg stroke-[2.5]"></i>
+    <header class="bg-md-panel border-b border-md-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-30">
+        <!-- Logo -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-md-cyan flex items-center justify-center">
+                <i data-lucide="layers" class="w-4 h-4 text-md-bg"></i>
             </div>
-            <div>
-                <h1 class="font-cyber font-bold text-lg sm:text-xl tracking-wider uppercase bg-gradient-to-r from-white via-md-cyan to-md-gold bg-clip-text text-transparent">
-                    Master Duel <span class="text-md-gold">Architect</span>
-                </h1>
-                <p class="text-[11px] text-slate-400 -mt-1">Constructeur de Deck & Générateur de Synergies IA</p>
-            </div>
+            <h1 class="font-semibold text-base text-white">Master Duel <span class="text-slate-400 font-medium">Architect</span></h1>
         </div>
 
-        <!-- Gestion des Decks Sauvegardés -->
+        <!-- Deck courant -->
         <div class="flex flex-wrap items-center gap-2">
-            <!-- BOUTON PRINCIPAL GÉNÉRATEUR DE DECK -->
-            <button onclick="openDeckGeneratorModal()" class="btn-ai-gen flex items-center gap-1.5 bg-gradient-to-r from-cyan-500/25 via-blue-600/25 to-amber-500/25 hover:from-cyan-500/40 hover:to-amber-500/40 text-white border border-md-gold/80 px-3.5 py-1.5 rounded-lg text-sm font-display font-bold uppercase tracking-wider transition">
-                <i data-lucide="sparkles" class="w-4 h-4 text-md-gold"></i>
-                <span>✨ Générer un Deck</span>
-            </button>
-
-            <div class="flex items-center bg-md-bg border border-md-border rounded-lg p-1">
-                <select id="saved-decks-select" onchange="loadSelectedDeck()" class="bg-transparent text-sm text-slate-200 px-2 py-1 focus:outline-none max-w-[140px] sm:max-w-[180px]">
-                    <option value="">-- Decks sauvegardés --</option>
+            <div class="flex items-center bg-md-bg border border-md-border rounded-lg px-1">
+                <select id="saved-decks-select" onchange="loadSelectedDeck()" class="bg-transparent text-sm text-slate-200 px-2 py-1.5 focus:outline-none max-w-[140px] sm:max-w-[180px]">
+                    <option value="">Decks sauvegardés</option>
                 </select>
-                <button onclick="createNewDeck()" title="Nouveau Deck" class="p-1.5 text-slate-400 hover:text-md-cyan transition rounded">
+                <button onclick="createNewDeck()" title="Nouveau deck" class="p-1.5 text-slate-400 hover:text-white transition rounded">
                     <i data-lucide="file-plus" class="w-4 h-4"></i>
                 </button>
                 <button onclick="deleteCurrentDeck()" title="Supprimer ce deck" class="p-1.5 text-slate-400 hover:text-red-400 transition rounded">
@@ -156,45 +115,47 @@
                 </button>
             </div>
 
-            <input type="text" id="deck-name-input" value="Mon Nouveau Deck" placeholder="Nom du deck..." 
-                class="bg-md-bg border border-md-border focus:border-md-cyan rounded-lg px-3 py-1.5 text-sm font-medium text-white w-36 sm:w-44 focus:outline-none transition">
+            <input type="text" id="deck-name-input" value="Mon Nouveau Deck" placeholder="Nom du deck..."
+                class="bg-md-bg border border-md-border focus:border-md-cyan rounded-lg px-3 py-1.5 text-sm text-white w-36 sm:w-44 focus:outline-none">
 
-            <button onclick="saveCurrentDeck()" class="flex items-center gap-1.5 bg-md-cyan/15 hover:bg-md-cyan/25 text-md-cyan border border-md-cyan/50 px-3 py-1.5 rounded-lg text-sm font-semibold transition">
+            <button onclick="saveCurrentDeck()" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
                 <i data-lucide="save" class="w-4 h-4"></i>
                 <span class="hidden xl:inline">Sauvegarder</span>
             </button>
         </div>
 
-        <!-- Actions Outils (Test Hand, Import/Export, Vider) -->
+        <!-- Actions -->
         <div class="flex items-center gap-2">
-            <button onclick="openTestHandModal()" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:from-amber-500/30 hover:to-yellow-500/30 text-md-gold border border-md-gold/50 px-3 py-1.5 rounded-lg text-sm font-semibold transition md-glow-gold">
+            <button onclick="openTestHandModal()" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
                 <i data-lucide="hand" class="w-4 h-4"></i>
-                <span>Main de Départ</span>
+                <span class="hidden md:inline">Main de départ</span>
             </button>
-
-            <button onclick="openImportExportModal()" class="flex items-center gap-1.5 bg-md-card hover:bg-slate-800 text-slate-200 border border-md-border px-3 py-1.5 rounded-lg text-sm font-medium transition">
-                <i data-lucide="arrow-left-right" class="w-4 h-4 text-md-cyan"></i>
+            <button onclick="openImportExportModal()" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
                 <span class="hidden md:inline">.YDK</span>
             </button>
-
-            <button onclick="clearDeck()" title="Vider le deck" class="p-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-800/50 rounded-lg transition">
+            <button onclick="clearDeck()" title="Vider le deck" class="btn-ghost p-2 rounded-lg transition hover:!text-red-400">
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openDeckGeneratorModal()" class="btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Générer un deck</span>
             </button>
         </div>
     </header>
 
     <!-- CONTENEUR PRINCIPAL 3 COLONNES -->
-    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 lg:overflow-hidden">
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 lg:overflow-hidden">
 
         <!-- COLONNE 1 : INSPECTEUR DE CARTE & STATISTIQUES (3 cols) -->
-        <section class="lg:col-span-3 bg-md-panel border border-md-border rounded-xl flex flex-col overflow-hidden md-glow-cyan">
+        <section class="lg:col-span-3 bg-md-panel border border-md-border rounded-xl flex flex-col overflow-hidden">
             <!-- Onglets Inspecteur / Stats -->
             <div class="grid grid-cols-2 border-b border-md-border bg-md-bg/60 shrink-0">
-                <button id="tab-btn-inspector" onclick="switchLeftTab('inspector')" class="py-2 text-xs font-display font-bold uppercase tracking-wider text-md-cyan border-b-2 border-md-cyan bg-md-panel transition">
-                    Détails Carte
+                <button id="tab-btn-inspector" onclick="switchLeftTab('inspector')" class="py-2.5 text-sm font-semibold text-white border-b-2 border-md-cyan bg-md-panel transition">
+                    Carte
                 </button>
-                <button id="tab-btn-stats" onclick="switchLeftTab('stats')" class="py-2 text-xs font-display font-bold uppercase tracking-wider text-slate-400 hover:text-white transition">
-                    Stats & Coût CP
+                <button id="tab-btn-stats" onclick="switchLeftTab('stats')" class="py-2.5 text-sm font-medium text-slate-400 hover:text-white transition">
+                    Statistiques
                 </button>
             </div>
 
@@ -221,7 +182,7 @@
                     </div>
 
                     <!-- Bouton Génération Rapide autour de cette carte -->
-                    <button id="insp-generate-btn" class="w-full bg-gradient-to-r from-md-gold/25 via-amber-500/20 to-md-cyan/25 hover:from-md-gold/40 hover:to-md-cyan/40 text-md-gold border border-md-gold/70 py-2 rounded-lg text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 shadow-md">
+                    <button id="insp-generate-btn" class="btn-primary w-full py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5">
                         <i data-lucide="zap" class="w-3.5 h-3.5 text-md-cyan"></i> Générer un deck avec cette carte
                     </button>
 
@@ -373,7 +334,7 @@
                         <span class="w-2 h-2 rounded-full bg-pink-400"></span> <span id="mini-traps">0</span>
                     </span>
                     <span id="deck-legality-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px]">
-                        ✓ Règle 3x & Banlist OK
+                        ✓ Deck valide
                     </span>
                 </div>
 
@@ -597,7 +558,7 @@
 
     <!-- MODALE : SIMULATEUR DE MAIN DE DÉPART (TEST HAND) -->
     <div id="modal-testhand" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-md-panel border border-md-gold/60 rounded-2xl max-w-3xl w-full p-5 shadow-2xl md-glow-gold space-y-4">
+        <div class="bg-md-panel border border-md-border rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-md-border pb-3">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-lg bg-md-gold/20 flex items-center justify-center text-md-gold">
@@ -705,18 +666,18 @@
 
     <!-- MODALE : GÉNÉRATEUR DE DECK INTELLIGENT (CARD-TO-DECK SYNERGY ENGINE) -->
     <div id="modal-generator" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <div class="bg-md-panel border-2 border-md-gold/70 rounded-2xl max-w-5xl w-full p-4 sm:p-6 shadow-2xl md-glow-gold my-auto max-h-[94vh] flex flex-col overflow-hidden">
+        <div class="bg-md-panel border border-md-border rounded-2xl max-w-5xl w-full p-4 sm:p-6 shadow-2xl my-auto max-h-[94vh] flex flex-col overflow-hidden">
             <!-- Header Modale -->
             <div class="flex items-center justify-between border-b border-md-border pb-3 shrink-0">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-md-gold to-amber-600 flex items-center justify-center text-md-bg shadow-lg">
+                    <div class="w-10 h-10 rounded-xl bg-md-cyan flex items-center justify-center text-md-bg">
                         <i data-lucide="cpu" class="w-6 h-6 stroke-[2.2]"></i>
                     </div>
                     <div>
-                        <h3 class="font-cyber font-bold text-base sm:text-lg uppercase tracking-wider bg-gradient-to-r from-white via-md-gold to-md-cyan bg-clip-text text-transparent">
-                            Générateur de Deck par Synergies & Combos
+                        <h3 class="font-semibold text-base sm:text-lg text-white">
+                            Générateur de deck
                         </h3>
-                        <p class="text-xs text-slate-400">Sélectionnez une carte pivot : l'algorithme analyse son archétype, ses effets et assemble un deck complet.</p>
+                        <p class="text-xs text-slate-400">Choisissez une carte principale : le deck est assemblé à partir de son archétype et de ses synergies.</p>
                     </div>
                 </div>
                 <button onclick="closeModal('modal-generator')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-md-bg">
@@ -845,7 +806,7 @@
                         </div>
 
                         <!-- Bouton Lancer la Génération -->
-                        <button onclick="runDeckGeneration()" class="w-full bg-gradient-to-r from-md-gold via-amber-400 to-md-cyan hover:brightness-110 text-md-bg font-display font-extrabold text-sm uppercase tracking-wider py-2.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                        <button onclick="runDeckGeneration()" class="btn-primary w-full text-sm py-2.5 rounded-xl transition flex items-center justify-center gap-2">
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
                             <span>Générer le Deck & Analyser les Synergies</span>
                         </button>
@@ -1592,15 +1553,15 @@
                 inspTab.classList.add('flex');
                 statsTab.classList.add('hidden');
                 statsTab.classList.remove('flex');
-                btnInsp.className = 'py-2 text-xs font-display font-bold uppercase tracking-wider text-md-cyan border-b-2 border-md-cyan bg-md-panel transition';
-                btnStats.className = 'py-2 text-xs font-display font-bold uppercase tracking-wider text-slate-400 hover:text-white transition';
+                btnInsp.className = 'py-2.5 text-sm font-semibold text-white border-b-2 border-md-cyan bg-md-panel transition';
+                btnStats.className = 'py-2.5 text-sm font-medium text-slate-400 hover:text-white transition';
             } else {
                 statsTab.classList.remove('hidden');
                 statsTab.classList.add('flex');
                 inspTab.classList.add('hidden');
                 inspTab.classList.remove('flex');
-                btnStats.className = 'py-2 text-xs font-display font-bold uppercase tracking-wider text-md-gold border-b-2 border-md-gold bg-md-panel transition';
-                btnInsp.className = 'py-2 text-xs font-display font-bold uppercase tracking-wider text-slate-400 hover:text-white transition';
+                btnStats.className = 'py-2.5 text-sm font-semibold text-white border-b-2 border-md-cyan bg-md-panel transition';
+                btnInsp.className = 'py-2.5 text-sm font-medium text-slate-400 hover:text-white transition';
                 updateDeckStats();
             }
         }
@@ -2470,3 +2431,4 @@
     </script>
 </body>
 </html>
+ 
