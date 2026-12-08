@@ -339,6 +339,9 @@
                 </div>
 
                 <div class="flex items-center gap-2">
+                    <button onclick="openAnalysisModal()" title="Analyser et améliorer ce deck" class="text-xs bg-md-cyan text-md-bg hover:opacity-90 font-semibold px-2.5 py-1 rounded flex items-center gap-1 transition">
+                        <i data-lucide="activity" class="w-3.5 h-3.5"></i> Analyser
+                    </button>
                     <button onclick="sortDeck()" title="Trier le deck" class="text-xs bg-md-card hover:bg-slate-800 border border-md-border px-2.5 py-1 rounded text-slate-300 hover:text-md-cyan flex items-center gap-1 transition">
                         <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Trier
                     </button>
@@ -647,7 +650,10 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs text-slate-400 mb-1">Contenu .YDK (Modifiable pour import direct par IDs) :</label>
+                    <div class="text-xs text-slate-400 bg-md-bg border border-md-border rounded-lg p-3 mb-2 leading-relaxed">
+                        <strong class="text-slate-200">Deck Yu-Gi-Oh! Neuron ?</strong> Les decks Neuron sont liés à ton Konami ID. Récupère-le en fichier <code>.ydk</code> ou en lien <code>ydke://</code> depuis l'éditeur de deck de la base officielle Konami (par exemple avec l'extension « Deck transfer for Yu-Gi-Oh! Master Duel and Neuron »), puis colle-le ci-dessous.
+                    </div>
+                    <label class="block text-xs text-slate-400 mb-1">Contenu .YDK ou lien ydke:// (modifiable) :</label>
                     <textarea id="ydk-textarea" rows="10" placeholder="#created by Master Duel Architect&#10;#main&#10;89631139&#10;#extra&#10;!side" 
                         class="w-full bg-md-bg border border-md-border rounded-lg p-3 font-mono text-xs text-slate-200 focus:border-md-cyan focus:outline-none"></textarea>
                 </div>
@@ -656,10 +662,35 @@
                     <button onclick="closeModal('modal-importexport')" class="px-4 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white">
                         Fermer
                     </button>
-                    <button onclick="importFromTextarea()" class="bg-emerald-500 hover:bg-emerald-400 text-md-bg font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 transition">
-                        <i data-lucide="check" class="w-4 h-4"></i> Importer ce texte .YDK
+                    <button onclick="importFromTextarea()" class="btn-ghost px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="check" class="w-4 h-4"></i> Importer
+                    </button>
+                    <button onclick="importAndAnalyze()" class="btn-primary px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 transition">
+                        <i data-lucide="activity" class="w-4 h-4"></i> Importer et analyser
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE : ANALYSE & AMÉLIORATION DU DECK -->
+    <div id="modal-analysis" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-md-panel border border-md-border rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between border-b border-md-border px-5 py-4 shrink-0">
+                <div>
+                    <h3 class="font-semibold text-lg text-white flex items-center gap-2">
+                        <i data-lucide="activity" class="w-5 h-5 text-md-cyan"></i> Analyse du deck
+                    </h3>
+                    <p class="text-xs text-slate-400">Légalité Master Duel, cohérence de la main de départ et améliorations proposées.</p>
+                </div>
+                <button onclick="closeModal('modal-analysis')" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="analysis-body" class="p-5 overflow-y-auto space-y-5 flex-1 text-sm"></div>
+            <div class="flex items-center justify-end gap-2 border-t border-md-border px-5 py-3 shrink-0">
+                <button onclick="closeModal('modal-analysis')" class="btn-ghost px-4 py-2 rounded-lg text-xs font-medium transition">Fermer</button>
+                <button id="analysis-apply-btn" onclick="applyAnalysisSwaps()" class="btn-primary px-4 py-2 rounded-lg text-xs transition hidden">Appliquer la sélection</button>
             </div>
         </div>
     </div>
@@ -2047,7 +2078,13 @@
             const sections = { main: [], extra: [], side: [] };
             let section = 'main';
 
-            lines.forEach(line => {
+            const ydkeLine = lines.find(l => /^ydke:\/\//i.test(l));
+            const ydke = ydkeLine ? parseYdke(ydkeLine) : null;
+            if (ydke) {
+                sections.main = ydke.main; sections.extra = ydke.extra; sections.side = ydke.side;
+            }
+
+            if (!ydke) lines.forEach(line => {
                 if (line === '#main') section = 'main';
                 else if (line === '#extra') section = 'extra';
                 else if (line === '!side') section = 'side';
@@ -2057,7 +2094,7 @@
             const uniqueIds = [...new Set([...sections.main, ...sections.extra, ...sections.side])];
             if (uniqueIds.length === 0) {
                 showToast('Aucun ID de carte valide détecté.', 'warning');
-                return;
+                return false;
             }
 
             try {
@@ -2078,10 +2115,289 @@
 
                 renderDeck();
                 closeModal('modal-importexport');
-                showToast('Deck .YDK importé !', 'success');
+                showToast('Deck importé !', 'success');
+                return true;
             } catch (e) {
                 showToast("Erreur lors de l'importation .YDK.", 'error');
+                return false;
             }
+        }
+
+        // Lien ydke://<main>!<extra>!<side>! : passcodes 32 bits little-endian encodés en base64
+        function parseYdke(line) {
+            const m = line.trim().match(/^ydke:\/\/([^!]*)!([^!]*)!([^!]*)!?$/i);
+            if (!m) return null;
+            const decode = (b64) => {
+                if (!b64) return [];
+                try {
+                    const bin = atob(decodeURIComponent(b64));
+                    const out = [];
+                    for (let i = 0; i + 3 < bin.length; i += 4) {
+                        out.push((bin.charCodeAt(i) | (bin.charCodeAt(i + 1) << 8) | (bin.charCodeAt(i + 2) << 16) | (bin.charCodeAt(i + 3) << 24)) >>> 0);
+                    }
+                    return out;
+                } catch (_) { return []; }
+            };
+            return { main: decode(m[1]), extra: decode(m[2]), side: decode(m[3]) };
+        }
+
+        async function importAndAnalyze() {
+            const ok = await importFromTextarea();
+            if (ok) openAnalysisModal();
+        }
+
+        // =========================================================================
+        // 5b. ANALYSE & AMÉLIORATION D'UN DECK EXISTANT
+        // =========================================================================
+        const HANDTRAP_NAMES = [
+            'Ash Blossom & Joyous Spring', 'Maxx "C"', 'Infinite Impermanence', 'Effect Veiler',
+            'Nibiru, the Primal Being', 'Droll & Lock Bird', 'Ghost Ogre & Snow Rabbit',
+            'Ghost Belle & Haunted Mansion', 'Called by the Grave', 'Crossout Designator',
+            'Forbidden Droplet', 'Lightning Storm', 'Evenly Matched', 'Dark Ruler No More'
+        ];
+        let analysisSwaps = [];
+
+        const anEsc = (t) => String(t ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+        // Rôle estimé d'une carte du Main Deck (heuristique basée sur le texte de l'effet)
+        function analysisRole(card) {
+            const cat = getCardCategory(card);
+            const d = (card.desc || '').toLowerCase();
+            const nm = (card.name || '').toLowerCase();
+            if (HANDTRAP_NAMES.some(n => n.toLowerCase() === nm)) return 'interaction';
+            if (cat === 'monster' && /from your hand/.test(d) && /opponent/.test(d) && /(quick effect|negate|during your opponent|when your opponent)/.test(d)) return 'interaction';
+            if (cat === 'monster' && Number(card.level || 0) >= 7 && !/special summon this card|can be special summoned/.test(d)) return 'brick';
+            if (/(add 1|special summon 1|send 1)[^.]*from your deck|from your deck[^.]*(to your hand|special summon)/.test(d)) return 'starter';
+            return 'other';
+        }
+
+        // P(au moins 1 carte parmi K dans une main de n cartes tirées d'un deck de N)
+        function probAtLeastOne(K, N, n) {
+            if (K <= 0 || N <= 0) return 0;
+            if (K >= N) return 1;
+            let none = 1;
+            for (let i = 0; i < n; i++) {
+                const f = (N - K - i) / (N - i);
+                if (f <= 0) { none = 0; break; }
+                none *= f;
+            }
+            return 1 - none;
+        }
+
+        function openAnalysisModal() {
+            if (currentDeck.main.length === 0) {
+                showToast('Le Main Deck est vide : ajoutez ou importez des cartes à analyser.', 'warning');
+                return;
+            }
+            document.getElementById('modal-analysis').classList.remove('hidden');
+            runDeckAnalysis();
+        }
+
+        async function runDeckAnalysis() {
+            const body = document.getElementById('analysis-body');
+            const applyBtn = document.getElementById('analysis-apply-btn');
+            applyBtn.classList.add('hidden');
+            body.innerHTML = '<p class="text-slate-400">Analyse en cours…</p>';
+
+            const main = currentDeck.main, extra = currentDeck.extra, side = currentDeck.side;
+            const all = [...main, ...extra, ...side];
+            const N = main.length;
+
+            // --- Légalité ---
+            const countAll = new Map();
+            all.forEach(c => countAll.set(c.name.toLowerCase(), (countAll.get(c.name.toLowerCase()) || 0) + 1));
+            const issues = [];
+            if (N < 40) issues.push(`Main Deck trop petit : ${N}/40 cartes minimum.`);
+            if (N > 60) issues.push(`Main Deck trop grand : ${N}/60 cartes maximum.`);
+            if (extra.length > 15) issues.push(`Extra Deck trop grand : ${extra.length}/15.`);
+            if (side.length > 15) issues.push(`Side Deck trop grand : ${side.length}/15.`);
+            const seen = new Set();
+            all.forEach(c => {
+                const k = c.name.toLowerCase();
+                if (seen.has(k)) return;
+                seen.add(k);
+                const lim = Math.min(3, getBanlistLimit(c));
+                const n = countAll.get(k);
+                if (lim === 0) issues.push(`« ${c.name} » est interdite dans Master Duel.`);
+                else if (n > lim) issues.push(`« ${c.name} » : ${n} exemplaires pour ${lim} autorisé${lim > 1 ? 's' : ''}.`);
+            });
+
+            // --- Composition & cohérence ---
+            const roles = { starter: 0, interaction: 0, brick: 0, other: 0 };
+            let monsters = 0, spells = 0, traps = 0;
+            main.forEach(c => {
+                roles[analysisRole(c)]++;
+                const cat = getCardCategory(c);
+                if (cat === 'monster') monsters++; else if (cat === 'spell') spells++; else traps++;
+            });
+            const p1 = probAtLeastOne(roles.starter, N, 5);
+            const p2 = probAtLeastOne(roles.interaction, N, 6);
+            const pBrick = probAtLeastOne(roles.brick, N, 5);
+            const pct = (x) => `${Math.round(x * 100)} %`;
+            const tone = (x, good, ok) => x >= good ? 'text-emerald-400' : (x >= ok ? 'text-amber-400' : 'text-red-400');
+
+            // --- Archétype dominant ---
+            const archCount = new Map();
+            [...main, ...extra].forEach(c => { if (c.archetype) archCount.set(c.archetype, (archCount.get(c.archetype) || 0) + 1); });
+            let dom = null, domN = 0;
+            archCount.forEach((n, a) => { if (n > domN) { dom = a; domN = n; } });
+            if (domN < 6) dom = null;
+
+            // --- Données de référence (YGOPRODeck) ---
+            let archCards = [], staplePool = [];
+            try {
+                [archCards, staplePool] = await Promise.all([
+                    dom ? fetchArchetypeCards(dom) : Promise.resolve([]),
+                    fetchStaplePool()
+                ]);
+            } catch (_) { /* suggestions réduites si l'API ne répond pas */ }
+            const stapleNames = new Set(staplePool.map(c => c.name.toLowerCase()));
+
+            // --- Cartes à retirer ---
+            const cuts = [];
+            const cutNames = new Map();
+            const pushCut = (card, reason, forced = false) => {
+                const k = card.name.toLowerCase();
+                const used = cutNames.get(k) || 0;
+                if (used >= (countAll.get(k) || 0)) return;
+                cutNames.set(k, used + 1);
+                cuts.push({ card, reason, forced });
+            };
+            seen.clear();
+            main.forEach(c => {
+                const k = c.name.toLowerCase();
+                if (seen.has(k)) return;
+                seen.add(k);
+                const lim = Math.min(3, getBanlistLimit(c));
+                const over = (countAll.get(k) || 0) - lim;
+                for (let i = 0; i < over; i++) pushCut(c, lim === 0 ? 'Carte interdite' : 'Dépasse la limite autorisée', true);
+            });
+            const bricks = main.filter(c => analysisRole(c) === 'brick').sort((a, b) => Number(b.level || 0) - Number(a.level || 0));
+            for (let i = 3; i < bricks.length; i++) pushCut(bricks[i], 'Trop de cartes lourdes (risque de main morte)');
+            if (dom) {
+                main.forEach(c => {
+                    const k = c.name.toLowerCase();
+                    if (c.archetype && c.archetype !== dom && !stapleNames.has(k) && !HANDTRAP_NAMES.some(n => n.toLowerCase() === k)) {
+                        pushCut(c, `Hors thème (archétype « ${c.archetype} »)`);
+                    }
+                });
+            }
+
+            // --- Cartes à ajouter ---
+            const adds = [];
+            const addedCount = new Map();
+            const pushAdd = (card, reason) => {
+                const k = card.name.toLowerCase();
+                const lim = Math.min(3, getBanlistLimit(card));
+                const cur = (countAll.get(k) || 0) + (addedCount.get(k) || 0) - (cutNames.get(k) || 0);
+                if (lim === 0 || cur >= lim) return false;
+                addedCount.set(k, (addedCount.get(k) || 0) + 1);
+                adds.push({ card, reason });
+                return true;
+            };
+            if (roles.interaction < 3) {
+                let need = 3 - roles.interaction;
+                const byName = new Map(staplePool.map(c => [c.name.toLowerCase(), c]));
+                for (const n of HANDTRAP_NAMES) {
+                    if (need <= 0) break;
+                    const c = byName.get(n.toLowerCase());
+                    if (c && !isExtraDeckCard(c) && pushAdd(c, 'Peu d’interaction dans le deck')) need--;
+                }
+            }
+            if (dom) {
+                const pool = archCards.filter(c => !isExtraDeckCard(c) && c.name.toLowerCase() !== '')
+                    .sort((a, b) => (analysisRole(a) === 'starter' ? 0 : 1) - (analysisRole(b) === 'starter' ? 0 : 1) || b._views - a._views);
+                for (let pass = 0; pass < 3 && adds.length < 12; pass++) {
+                    for (const c of pool) {
+                        if (adds.length >= 12) break;
+                        const k = c.name.toLowerCase();
+                        const want = analysisRole(c) === 'starter' ? 3 : 2;
+                        const have = (countAll.get(k) || 0) + (addedCount.get(k) || 0) - (cutNames.get(k) || 0);
+                        if (have < want && analysisRole(c) !== 'brick') pushAdd(c, analysisRole(c) === 'starter' ? `Initiateur de l’archétype « ${dom} » manquant` : `Soutien de l’archétype « ${dom} »`);
+                    }
+                }
+            }
+
+            // --- Échanges proposés ---
+            analysisSwaps = [];
+            const swapCuts = cuts.slice(0, 10);
+            let ai = 0;
+            swapCuts.forEach(cut => {
+                let add = null;
+                while (ai < adds.length && !add) {
+                    if (adds[ai].card.name.toLowerCase() !== cut.card.name.toLowerCase()) add = adds[ai];
+                    ai++;
+                }
+                if (add || cut.forced) analysisSwaps.push({ cut, add });
+            });
+            let size = N - analysisSwaps.filter(sw => sw.cut && !sw.add).length;
+            while (ai < adds.length && size < 40) {
+                analysisSwaps.push({ cut: null, add: adds[ai++] });
+                size++;
+            }
+
+            await enrichFrenchNames(analysisSwaps.flatMap(sw => [sw.cut?.card, sw.add?.card].filter(Boolean)));
+
+            // --- Rendu ---
+            const row = (label, value, cls = 'text-white') => `<div class="flex items-center justify-between py-1.5 border-b border-md-border/60 last:border-0"><span class="text-slate-400">${label}</span><span class="font-semibold ${cls}">${value}</span></div>`;
+            const thumb = (c) => `<img src="${anEsc(getCardImageUrl(c, true))}" alt="" class="w-8 h-auto rounded shrink-0">`;
+            const nm = (c) => anEsc(c.nameFr || c.name);
+
+            let html = '';
+            html += `<section><h4 class="font-semibold text-white mb-2">Légalité</h4>` +
+                (issues.length === 0
+                    ? `<p class="text-emerald-400">✓ Deck valide pour Master Duel (${N} cartes, Extra ${extra.length}, Side ${side.length}).</p>`
+                    : `<ul class="space-y-1 text-red-400">${issues.map(i => `<li>• ${anEsc(i)}</li>`).join('')}</ul>`) +
+                `</section>`;
+
+            html += `<section><h4 class="font-semibold text-white mb-1">Composition</h4><div class="bg-md-bg border border-md-border rounded-lg px-3">` +
+                row('Monstres / Magies / Pièges', `${monsters} / ${spells} / ${traps}`) +
+                row('Archétype principal', dom ? anEsc(dom) : 'Non détecté') +
+                row('Initiateurs probables', roles.starter) +
+                row('Interactions (hand traps, etc.)', roles.interaction) +
+                row('Cartes lourdes (niv. 7+)', roles.brick, roles.brick > 3 ? 'text-amber-400' : 'text-white') +
+                `</div><p class="text-xs text-slate-500 mt-1">Classement estimé d’après le texte des effets : à vérifier, il peut se tromper sur des cartes atypiques.</p></section>`;
+
+            html += `<section><h4 class="font-semibold text-white mb-1">Cohérence de la main de départ</h4><div class="bg-md-bg border border-md-border rounded-lg px-3">` +
+                row('≥ 1 initiateur dans les 5 cartes (en premier)', pct(p1), tone(p1, 0.85, 0.7)) +
+                row('≥ 1 interaction dans les 6 cartes (en second)', pct(p2), tone(p2, 0.6, 0.4)) +
+                row('≥ 1 carte lourde dans les 5 cartes', pct(pBrick), pBrick > 0.5 ? 'text-red-400' : (pBrick > 0.3 ? 'text-amber-400' : 'text-emerald-400')) +
+                `</div></section>`;
+
+            html += `<section><h4 class="font-semibold text-white mb-2">Améliorations proposées</h4>`;
+            if (analysisSwaps.length === 0) {
+                html += `<p class="text-slate-400">Aucune amélioration évidente détectée. ${dom ? '' : 'Aucun archétype dominant n’a été repéré, les suggestions de soutien sont donc limitées.'}</p>`;
+            } else {
+                html += `<div class="space-y-2">` + analysisSwaps.map((sw, i) => `
+                    <label class="flex items-start gap-3 bg-md-bg border border-md-border rounded-lg p-3 cursor-pointer">
+                        <input type="checkbox" data-swap="${i}" checked class="mt-1 accent-md-cyan">
+                        <div class="flex-1 grid sm:grid-cols-2 gap-3">
+                            ${sw.cut ? `<div class="flex items-center gap-2">${thumb(sw.cut.card)}<div><div class="text-[11px] text-red-400 font-medium">Retirer</div><div class="text-slate-100">${nm(sw.cut.card)}</div><div class="text-[11px] text-slate-500">${anEsc(sw.cut.reason)}</div></div></div>` : '<div></div>'}
+                            ${sw.add ? `<div class="flex items-center gap-2">${thumb(sw.add.card)}<div><div class="text-[11px] text-emerald-400 font-medium">Ajouter</div><div class="text-slate-100">${nm(sw.add.card)}</div><div class="text-[11px] text-slate-500">${anEsc(sw.add.reason)}</div></div></div>` : '<div></div>'}
+                        </div>
+                    </label>`).join('') + `</div>`;
+                applyBtn.classList.remove('hidden');
+            }
+            html += `</section>`;
+            body.innerHTML = html;
+        }
+
+        function applyAnalysisSwaps() {
+            const checked = [...document.querySelectorAll('#analysis-body input[data-swap]')]
+                .filter(b => b.checked).map(b => Number(b.dataset.swap));
+            let removed = 0, added = 0;
+            checked.forEach(i => {
+                const sw = analysisSwaps[i];
+                if (!sw) return;
+                if (sw.cut) {
+                    const idx = currentDeck.main.findIndex(c => c.name === sw.cut.card.name);
+                    if (idx >= 0) { currentDeck.main.splice(idx, 1); removed++; }
+                }
+                if (sw.add && addCardToDeck(sw.add.card, 'main', true)) added++;
+            });
+            renderDeck();
+            closeModal('modal-analysis');
+            showToast(`Deck mis à jour : ${removed} retirée${removed > 1 ? 's' : ''}, ${added} ajoutée${added > 1 ? 's' : ''}.`, 'success');
         }
 
         // =========================================================================
@@ -2431,4 +2747,3 @@
     </script>
 </body>
 </html>
- 
